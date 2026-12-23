@@ -15,6 +15,7 @@ const updateProfileSchema = z.object({
   locale: z.enum(["fr", "en", "tr", "ar", "ku"]).optional(),
   notifyPush: z.boolean().optional(),
   notifyEmail: z.boolean().optional(),
+  courseReminderDays: z.union([z.literal(0), z.literal(1), z.literal(2)]).optional(),
 });
 
 export async function GET() {
@@ -34,6 +35,7 @@ export async function GET() {
         locale: true,
         notifyPush: true,
         notifyEmail: true,
+        courseReminderDays: true,
       },
     });
 
@@ -41,7 +43,8 @@ export async function GET() {
       return NextResponse.json({ error: "User not found" }, { status: 404 });
     }
 
-    return NextResponse.json(user);
+    // The role of the space in use, as everywhere else (041).
+    return NextResponse.json({ ...user, role: session.user.role });
   } catch (error) {
     return serverError(error);
   }
@@ -71,10 +74,11 @@ export async function PUT(request: NextRequest) {
         locale: true,
         notifyPush: true,
         notifyEmail: true,
+        courseReminderDays: true,
       },
     });
 
-    return NextResponse.json(user);
+    return NextResponse.json({ ...user, role: session.user.role });
   } catch (error) {
     return serverError(error);
   }

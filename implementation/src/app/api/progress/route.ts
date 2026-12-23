@@ -1,6 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import { auth } from "@/lib/auth";
+import { canAccessStudent } from "@/lib/access";
 import { prisma } from "@/lib/prisma";
+import { viewedYear } from "@/lib/school-year";
 import {
   badRequest,
   forbidden,
@@ -23,28 +25,12 @@ export async function GET(request: NextRequest) {
       return badRequest("studentId query parameter is required");
     }
 
-    const student = await prisma.user.findFirst({
-      where: { id: studentId, role: "STUDENT" },
-      select: { id: true, parentId: true },
-    });
-    if (!student) {
-      return badRequest("Student not found");
-    }
-
-    if (session.user.role === "STUDENT" && session.user.id !== studentId) {
-      return forbidden();
-    }
-    if (session.user.role === "PARENT" && student.parentId !== session.user.id) {
-      return forbidden();
-    }
-    if (
-      !requireRoles(session.user.role, ["ADMIN", "TEACHER", "PARENT", "STUDENT"])
-    ) {
+    if (!(await canAccessStudent(session.user, studentId))) {
       return forbidden();
     }
 
     const progressItems = await prisma.progressItem.findMany({
-      where: { studentId },
+      where: { studentId, schoolYear: viewedYear(session.user, searchParams) },
       include: { schoolYear: true },
       orderBy: [{ order: "asc" }, { createdAt: "asc" }],
     });
@@ -70,6 +56,10 @@ export async function POST(request: NextRequest) {
     }
 
     const data = parsed.data;
+    if (!(await canAccessStudent(session.user, data.studentId))) {
+      return forbidden();
+    }
+
     const schoolYearId = await getActiveSchoolYearId();
     if (!schoolYearId) {
       return badRequest("No active school year found");

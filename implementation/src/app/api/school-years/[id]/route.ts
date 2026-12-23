@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
+import { yearClosed } from "@/lib/school-year";
 import {
   badRequest,
   forbidden,
@@ -28,6 +29,7 @@ export async function PUT(request: NextRequest, { params }: RouteParams) {
 
     const existing = await prisma.schoolYear.findUnique({ where: { id } });
     if (!existing) return notFound("School year not found");
+    if (existing.closedAt) return yearClosed();
 
     const data = parsed.data;
 
@@ -38,13 +40,6 @@ export async function PUT(request: NextRequest, { params }: RouteParams) {
       if (nameTaken) {
         return badRequest("A school year with this name already exists");
       }
-    }
-
-    if (data.active) {
-      await prisma.schoolYear.updateMany({
-        where: { active: true, id: { not: id } },
-        data: { active: false },
-      });
     }
 
     const schoolYear = await prisma.schoolYear.update({

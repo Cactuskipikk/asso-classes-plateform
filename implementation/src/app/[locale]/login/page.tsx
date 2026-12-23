@@ -1,9 +1,10 @@
 "use client";
 
-import { useState } from "react";
+import { Suspense, useState } from "react";
+import { useSearchParams } from "next/navigation";
 import { signIn } from "next-auth/react";
 import { useTranslations } from "next-intl";
-import { Link, useRouter } from "@/i18n/routing";
+import { Link, routing, useRouter } from "@/i18n/routing";
 import { GraduationCap, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
@@ -18,14 +19,28 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { LanguageSwitcher } from "@/components/layout/language-switcher";
 
+// Reading the address (?expired=1) needs a Suspense boundary.
 export default function LoginPage() {
+  return (
+    <Suspense>
+      <LoginForm />
+    </Suspense>
+  );
+}
+
+function LoginForm() {
   const t = useTranslations("auth");
   const tCommon = useTranslations("common");
+  const tReset = useTranslations("passwordReset");
   const router = useRouter();
 
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
+  const searchParams = useSearchParams();
+  const expired = searchParams.get("expired") === "1";
+  // After a new password (053): by link, or changed in the settings.
+  const notice = searchParams.get("reset") === "1" ? "resetDone" : searchParams.get("changed") === "1" ? "changedDone" : null;
   const [isLoading, setIsLoading] = useState(false);
 
   async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
@@ -41,11 +56,21 @@ export default function LoginPage() {
       });
 
       if (result?.error) {
-        setError(t("invalidCredentials"));
+        const messages: Record<string, string> = {
+          rate_limited: t("rateLimited"),
+          registration_pending: t("registrationPending"),
+          registration_rejected: t("registrationRejected"),
+        };
+        setError(messages[result.code ?? ""] ?? t("invalidCredentials"));
         return;
       }
 
-      router.push("/dashboard");
+      // Each person finds the application in the language they chose (044).
+      const me = await fetch("/api/users/me")
+        .then((res) => (res.ok ? res.json() : null))
+        .catch(() => null);
+      const saved = routing.locales.find((l) => l === me?.locale);
+      router.push("/dashboard", saved ? { locale: saved } : undefined);
       router.refresh();
     } catch {
       setError(t("invalidCredentials"));
@@ -78,6 +103,22 @@ export default function LoginPage() {
 
         <form onSubmit={handleSubmit}>
           <CardContent className="space-y-4">
+            {expired && !error && (
+              <div
+                role="status"
+                className="rounded-lg border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-900"
+              >
+                {t("sessionExpired")}
+              </div>
+            )}
+            {notice && !error && (
+              <div
+                role="status"
+                className="rounded-lg border border-emerald-300 bg-emerald-50 px-4 py-3 text-sm text-emerald-900"
+              >
+                {tReset(notice)}
+              </div>
+            )}
             {error && (
               <div
                 role="alert"
@@ -102,7 +143,15 @@ export default function LoginPage() {
             </div>
 
             <div className="space-y-2">
-              <Label htmlFor="password">{t("password")}</Label>
+              <div className="flex items-baseline justify-between gap-2">
+                <Label htmlFor="password">{t("password")}</Label>
+                <Link
+                  href="/forgot-password"
+                  className="text-sm text-primary underline-offset-4 hover:underline"
+                >
+                  {t("forgotPassword")}
+                </Link>
+              </div>
               <Input
                 id="password"
                 type="password"
@@ -136,6 +185,12 @@ export default function LoginPage() {
                 {t("register")}
               </Link>
             </p>
+            <Link
+              href="/privacy"
+              className="text-sm text-muted-foreground underline-offset-4 hover:underline"
+            >
+              {t("privacyPolicy")}
+            </Link>
           </CardFooter>
         </form>
       </Card>

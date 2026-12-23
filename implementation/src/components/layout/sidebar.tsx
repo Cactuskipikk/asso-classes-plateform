@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { signOut } from "next-auth/react";
 import { useTranslations } from "next-intl";
 import { Link, usePathname } from "@/i18n/routing";
@@ -18,19 +18,25 @@ import {
   TrendingUp,
   UserCog,
   Users,
+  UserPlus,
   X,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { LanguageSwitcher } from "@/components/layout/language-switcher";
+import { SpaceSwitch } from "@/components/layout/space-switch";
 
 export type DashboardUser = {
   name: string;
   firstName: string;
   lastName: string;
   email: string;
+  /** The role of the space in use. */
   role: string;
+  /** The account's own role, when it can switch to the admin space. */
+  baseRole: string;
+  canAdmin: boolean;
 };
 
 type NavItem = {
@@ -42,6 +48,7 @@ type NavItem = {
 const adminNav: NavItem[] = [
   { href: "/dashboard", labelKey: "dashboard", icon: LayoutDashboard },
   { href: "/dashboard/students", labelKey: "students", icon: GraduationCap },
+  { href: "/dashboard/registrations", labelKey: "registrations", icon: UserPlus },
   { href: "/dashboard/teachers", labelKey: "teachers", icon: UserCog },
   { href: "/dashboard/classes", labelKey: "classes", icon: Users },
   { href: "/dashboard/courses", labelKey: "courses", icon: BookOpen },
@@ -58,18 +65,21 @@ const teacherNav: NavItem[] = [
   { href: "/dashboard/courses", labelKey: "myCourses", icon: BookOpen },
   { href: "/dashboard/attendance", labelKey: "attendance", icon: ClipboardCheck },
   { href: "/dashboard/progress", labelKey: "progress", icon: TrendingUp },
+  { href: "/dashboard/settings", labelKey: "settings", icon: Settings },
 ];
 
 const parentNav: NavItem[] = [
   { href: "/dashboard", labelKey: "dashboard", icon: LayoutDashboard },
   { href: "/dashboard/children", labelKey: "myChildren", icon: Users },
   { href: "/dashboard/progress", labelKey: "progress", icon: TrendingUp },
+  { href: "/dashboard/settings", labelKey: "settings", icon: Settings },
 ];
 
 const studentNav: NavItem[] = [
   { href: "/dashboard", labelKey: "dashboard", icon: LayoutDashboard },
   { href: "/dashboard/courses", labelKey: "myCourses", icon: BookOpen },
   { href: "/dashboard/progress", labelKey: "progress", icon: TrendingUp },
+  { href: "/dashboard/settings", labelKey: "settings", icon: Settings },
 ];
 
 function getNavItems(role: string): NavItem[] {
@@ -101,10 +111,25 @@ export function Sidebar({ user, mobileOpen = false, onMobileClose }: SidebarProp
   const t = useTranslations("nav");
   const tAuth = useTranslations("auth");
   const tCommon = useTranslations("common");
+  const tRoles = useTranslations("roles");
   const pathname = usePathname();
   const [isLoggingOut, setIsLoggingOut] = useState(false);
 
+  const [pendingRegistrations, setPendingRegistrations] = useState(0);
+
   const navItems = getNavItems(user.role);
+
+  useEffect(() => {
+    if (user.role !== "ADMIN") return;
+    const refresh = () =>
+      fetch("/api/registrations")
+        .then((r) => (r.ok ? r.json() : []))
+        .then((families) => setPendingRegistrations(families.length))
+        .catch(() => setPendingRegistrations(0));
+    refresh();
+    window.addEventListener("registrations-changed", refresh);
+    return () => window.removeEventListener("registrations-changed", refresh);
+  }, [user.role, pathname]);
 
   function isActive(href: string) {
     if (href === "/dashboard") {
@@ -126,7 +151,9 @@ export function Sidebar({ user, mobileOpen = false, onMobileClose }: SidebarProp
         </div>
         <div className="min-w-0">
           <p className="truncate text-sm font-semibold">{tCommon("appName")}</p>
-          <p className="truncate text-xs text-muted-foreground">{user.role}</p>
+          <p className="truncate text-xs text-muted-foreground">
+            {tRoles(user.role as "ADMIN" | "TEACHER" | "PARENT" | "STUDENT")}
+          </p>
         </div>
         {onMobileClose && (
           <Button
@@ -140,6 +167,12 @@ export function Sidebar({ user, mobileOpen = false, onMobileClose }: SidebarProp
           </Button>
         )}
       </div>
+
+      {user.canAdmin && user.baseRole !== "ADMIN" && (
+        <div className="border-b p-4">
+          <SpaceSwitch user={user} />
+        </div>
+      )}
 
       <nav className="flex-1 space-y-1 overflow-y-auto p-4">
         {navItems.map((item) => {
@@ -160,6 +193,11 @@ export function Sidebar({ user, mobileOpen = false, onMobileClose }: SidebarProp
             >
               <Icon className="h-4 w-4 shrink-0" />
               <span>{t(item.labelKey as Parameters<typeof t>[0])}</span>
+              {item.labelKey === "registrations" && pendingRegistrations > 0 && (
+                <span className="ms-auto rounded-full bg-amber-500 px-2 text-xs font-semibold text-black">
+                  {pendingRegistrations}
+                </span>
+              )}
             </Link>
           );
         })}

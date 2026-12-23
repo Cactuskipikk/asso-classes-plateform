@@ -37,7 +37,7 @@
     "firstName": "Prénom",
     "lastName": "Nom",
     "phone": "Téléphone",
-    "gdprConsent": "J'accepte le traitement de mes données personnelles conformément à la politique de confidentialité",
+    "gdprConsent": "J'accepte le traitement de mes données et de celles de mes enfants, y compris celles qui peuvent révéler une conviction religieuse.",
     "gdprConsentLabel": "Consentement à la protection des données",
     "noAccount": "Pas encore de compte ?",
     "hasAccount": "Vous avez déjà un compte ?",
@@ -46,7 +46,14 @@
     "registerError": "Une erreur est survenue lors de l'inscription",
     "passwordTooWeak": "Le mot de passe ne respecte pas les critères de sécurité",
     "childrenSection": "Enfants inscrits",
-    "privacyPolicy": "Politique de confidentialité"
+    "privacyPolicy": "Politique de confidentialité",
+    "rateLimited": "Trop de tentatives. Réessayez dans quelques minutes.",
+    "registrationPending": "Votre inscription est en attente de validation par l'association. Vous pourrez vous connecter dès qu'elle sera acceptée.",
+    "registrationRejected": "Votre inscription n'a pas été acceptée. Contactez l'association pour en savoir plus.",
+    "pendingTitle": "Inscription envoyée",
+    "emailTaken": "Adresse e-mail déjà utilisée : {emails}",
+    "fieldRequired": "champ obligatoire",
+    "sessionExpired": "Votre session a expiré. Reconnectez-vous pour continuer."
   },
   "nav": {
     "dashboard": "Tableau de bord",
@@ -63,7 +70,8 @@
     "settings": "Paramètres",
     "notifications": "Notifications",
     "myCourses": "Mes cours",
-    "myChildren": "Mes enfants"
+    "myChildren": "Mes enfants",
+    "registrations": "Inscriptions"
   },
   "layout": {
     "language": "Langue",
@@ -87,7 +95,23 @@
     "generateReport": "Générer un rapport",
     "studentsOverview": "Aperçu des élèves",
     "thisWeekSchedule": "Programme de la semaine",
-    "nextCourseReminder": "Rappel du prochain cours"
+    "nextCourseReminder": "Rappel du prochain cours",
+    "nextCourse": "Prochain cours",
+    "noNextCourse": "Aucun cours prévu pour le moment.",
+    "homeworkToPrepare": "À préparer : {homework}",
+    "today": "Aujourd'hui",
+    "noCourseToday": "Pas de cours aujourd'hui.",
+    "allCancelledToday": "{count, plural, one {Le seul cours du jour est annulé.} other {Les # cours du jour sont annulés.}}",
+    "todaySessions": "Cours",
+    "todayPresent": "Présents",
+    "todayAbsent": "Absents",
+    "teachersLate": "Professeurs en retard",
+    "toTake": "{count, plural, one {# cours commencé sans appel} other {# cours commencés sans appel}}",
+    "allTaken": "L'appel est fait pour tous les cours commencés.",
+    "yearAttendanceRate": "Présence sur l'année",
+    "decisionsDue": "{count, plural, one {# décision du bureau à revoir} other {# décisions du bureau à revoir}}",
+    "seePayments": "Voir les paiements",
+    "seeAttendance": "Voir les présences"
   },
   "students": {
     "title": "Élèves",
@@ -111,7 +135,9 @@
     "titular": "Titulaire",
     "substitute": "Suppléant",
     "type": "Type",
-    "assignedCourses": "Cours assignés"
+    "assignedCourses": "Cours assignés",
+    "lates": "Retards",
+    "lateSummary": "{count} ({minutes} min)"
   },
   "classes": {
     "title": "Classes",
@@ -122,7 +148,11 @@
     "bySubject": "Par matière",
     "byAge": "Par âge",
     "ageRange": "Tranche d'âge",
-    "studentCount": "Nombre d'élèves"
+    "studentCount": "Nombre d'élèves",
+    "editClass": "Modifier {name}",
+    "remove": "Désactiver la classe",
+    "confirmRemove": "Désactiver la classe {name} ?",
+    "confirmRemoveHint": "Impossible tant qu'elle a des élèves ou des cours. Son historique est conservé."
   },
   "courses": {
     "title": "Cours",
@@ -134,14 +164,21 @@
     "room": "Salle",
     "teacher": "Enseignant",
     "class": "Classe",
-    "collective": "Séance collective",
+    "collective": "Cours collectif (tous les élèves, toutes classes confondues)",
     "cancelled": "Annulé",
     "completed": "Terminé",
     "scheduled": "Planifié",
     "content": "Contenu",
     "homework": "Devoirs",
     "cancelCourse": "Annuler le cours",
-    "cancelReason": "Motif d'annulation"
+    "cancelReason": "Motif d'annulation",
+    "upcomingSessions": "Prochaines séances",
+    "pastSessions": "Séances passées",
+    "collectiveName": "Cours collectif",
+    "collectiveHint": "Pas de classe : le cours concerne tous les élèves.",
+    "editCourse": "Modifier {name}",
+    "confirmRemoveCourse": "Annuler le cours {name} ?",
+    "confirmRemoveCourseHint": "Les séances à venir sont retirées du planning. Les séances passées sont conservées."
   },
   "attendance": {
     "title": "Présences",
@@ -153,7 +190,11 @@
     "consecutiveAbsences": "Absences consécutives",
     "absenceAlert": "Alerte d'absence",
     "selectCourse": "Sélectionner le cours du jour",
-    "date": "Date"
+    "date": "Date",
+    "arrivalTime": "Heure d'arrivée",
+    "notMarked": "Non pointé",
+    "notMarkedCount": "Élèves non pointés : {count}",
+    "absencesInARow": "{count} absences de suite"
   },
   "payments": {
     "title": "Paiements",
@@ -165,12 +206,50 @@
     "reduced": "Réduit",
     "free": "Gratuit",
     "unpaidAlert": "Alerte impayée",
-    "monthsUnpaid": "Mois impayés",
     "notes": "Notes",
     "totalCollected": "Total encaissé",
     "outstanding": "Impayés",
     "freeStudents": "Élèves gratuits",
-    "twoMonthsUnpaid": "Impayés depuis 2+ mois"
+    "twoMonthsUnpaid": "Impayés depuis 2+ mois",
+    "editPayment": "Modifier le paiement de {name}",
+    "deletePayment": "Supprimer le paiement de {name}",
+    "deletePaymentHint": "{amount} € du {date}. La suppression est définitive.",
+    "feeSettings": "Cotisation de l'année",
+    "rhythm": "Rythme de paiement",
+    "rhythms": {
+      "MONTHLY": "Chaque mois",
+      "QUARTERLY": "Chaque trimestre",
+      "YEARLY": "Une fois par an"
+    },
+    "perPeriod": {
+      "MONTHLY": "Montant par mois",
+      "QUARTERLY": "Montant par trimestre",
+      "YEARLY": "Montant pour l'année"
+    },
+    "monthsDue": "Mois dus",
+    "periods": "Périodes",
+    "feeNotSet": "Fixez le montant de la cotisation pour calculer les impayés.",
+    "yearReadOnly": "Année close : lecture seule.",
+    "situation": "Situation des élèves",
+    "tariff": "Tarif",
+    "reducedAmount": "Montant réduit par période",
+    "owedFrom": "Dû à partir du",
+    "owedFromHint": "Vide : début de l'année, ou date d'inscription pour un nouvel élève.",
+    "paid": "Réglé",
+    "amountDue": "Reste dû",
+    "editFee": "Tarif de {name}",
+    "status": {
+      "upToDate": "À jour",
+      "due": "Échéance en cours",
+      "late": "En retard",
+      "unset": "Tarif non fixé",
+      "free": "Gratuit"
+    },
+    "monthsLate": "{count} mois de retard",
+    "owes": "{amount} € dus",
+    "noParent": "Aucun parent enregistré",
+    "suggested": "Montant attendu : {amount} €",
+    "freeNoAmount": "Élève au tarif gratuit : rien à encaisser."
   },
   "progress": {
     "title": "Progression",
@@ -190,7 +269,14 @@
     "capacity": "Capacité",
     "occupied": "Occupée",
     "available": "Disponible",
-    "todaySchedule": "Programme du jour"
+    "todaySchedule": "Programme du jour",
+    "editRoom": "Modifier {name}",
+    "removeRoom": "Désactiver {name}",
+    "remove": "Désactiver",
+    "confirmRemove": "Désactiver la salle {name} ?",
+    "confirmRemoveHint": "Elle ne sera plus proposée pour les cours. Son historique est conservé. Impossible tant qu'un cours de l'année l'utilise.",
+    "inactiveExists": "Une salle désactivée porte déjà ce nom.",
+    "reactivate": "Réactiver cette salle"
   },
   "meetings": {
     "title": "Réunions du conseil",
@@ -204,7 +290,15 @@
     "notApplied": "Non appliquée",
     "reason": "Motif",
     "notes": "Notes",
-    "decisionsDueReview": "Décisions à réviser"
+    "decisionsDueReview": "Décisions à réviser",
+    "notReviewed": "Pas encore revue",
+    "reviewedOn": "Revue le {date}",
+    "reasonRequired": "Indiquez pourquoi la décision n'a pas été appliquée.",
+    "editReview": "Modifier la revue",
+    "undoReview": "Annuler la revue",
+    "meetingOf": "Réunion du {date}",
+    "delete": "Supprimer la réunion",
+    "deleteConfirm": "Supprimer la réunion du {date} ? Les présences notées seront supprimées aussi."
   },
   "reports": {
     "title": "Rapports",
@@ -212,10 +306,18 @@
     "exportPowerPoint": "Exporter vers PowerPoint",
     "attendanceReport": "Rapport de présence",
     "studentHours": "Heures des élèves",
-    "teacherHours": "Heures des enseignants",
+    "teacherHours": "Heures données par professeur",
     "frequentation": "Fréquentation",
     "studentsPerClass": "Élèves par classe",
-    "exportHint": "Utilisez les boutons ci-dessus pour télécharger les rapports complets."
+    "exportHint": "Utilisez les boutons ci-dessus pour télécharger les rapports complets.",
+    "sessionsHeld": "Séances tenues",
+    "presences": "Présences d'élèves",
+    "studentHoursTotal": "Heures suivies par les élèves",
+    "teacherHoursTotal": "Heures de cours données",
+    "hoursNote": "Séances tenues seulement ; un cours remplacé compte pour le remplaçant. Mêmes totaux que les exports Excel et PowerPoint.",
+    "discipline": "Discipline",
+    "allDisciplines": "Toutes les disciplines",
+    "collectiveCourses": "Cours collectifs"
   },
   "notifications": {
     "title": "Notifications",
@@ -225,15 +327,127 @@
     "absenceAlert": "Alerte d'absence",
     "paymentReminder": "Rappel de paiement",
     "courseReminder": "Rappel de cours",
-    "courseCancelled": "Cours annulé"
+    "courseCancelled": "Cours annulé",
+    "new": "Nouveau",
+    "open": "Voir",
+    "reasonPrefix": "Motif :",
+    "types": {
+      "ABSENCE_ALERT": {
+        "title": "Absences répétées",
+        "message": "Votre enfant {name} a été absent plusieurs fois de suite. Merci de nous en indiquer la raison."
+      },
+      "COURSE_CANCELLED": {
+        "title": "Cours annulé",
+        "message": "Le cours {className} du {date} à {time} est annulé.{reason}"
+      },
+      "SUBSTITUTE_ASSIGNED": {
+        "title": "Nouveau remplacement",
+        "message": "Vous remplacez {teacher} pour le cours {className} du {date} à {time}."
+      },
+      "SUBSTITUTE_REMOVED": {
+        "title": "Remplacement annulé",
+        "message": "Vous ne remplacez plus {teacher} pour le cours {className} du {date}."
+      },
+      "SUBSTITUTION_IN_CLASS": {
+        "title": "Changement de professeur",
+        "message": "Le cours {className} du {date} à {time} sera assuré par {substitute}."
+      },
+      "REGISTRATION_SUBMITTED": {
+        "title": "Nouvelle inscription",
+        "message": "{name} a inscrit {count, plural, one {# enfant} other {# enfants}}. Inscription à valider."
+      },
+      "REGISTRATION_APPROVED": {
+        "title": "Inscription validée",
+        "message": "L'inscription de {names} est validée. Bienvenue !"
+      },
+      "REGISTRATION_REJECTED": {
+        "title": "Inscription refusée",
+        "message": "Votre inscription n'a pas été acceptée. Motif : {reason}"
+      },
+      "DECISION_CREATED": {
+        "title": "Nouvelle décision du bureau",
+        "message": "Réunion du {date} : {description}"
+      },
+      "ERASURE_REQUESTED": {
+        "title": "Demande d'effacement",
+        "message": "{name} : le parent demande la suppression du compte. À traiter avant le {date}."
+      },
+      "ERASURE_DONE": {
+        "title": "Compte supprimé",
+        "message": "La demande de suppression du compte de votre enfant a été traitée."
+      },
+      "ERASURE_DUE_SOON": {
+        "title": "Effacement à traiter bientôt",
+        "message": "{name} : la demande d'effacement doit être traitée avant le {date}."
+      },
+      "ERASURE_OVERDUE": {
+        "title": "Effacement en retard",
+        "message": "{name} : la demande d'effacement devait être traitée avant le {date}."
+      },
+      "DECISION_REVIEW_DUE": {
+        "title": "Décision à revoir",
+        "message": "Réunion du {date} : {description}. Trois mois sont passés : a-t-elle été appliquée ?"
+      },
+      "REENROLLMENT_OPEN": {
+        "title": "Réinscription ouverte",
+        "message": "Confirmez la réinscription de {names} pour l'année {year}."
+      },
+      "REENROLLMENT_APPROVED": {
+        "title": "Réinscription validée",
+        "message": "{name} est réinscrit(e) en {className}."
+      },
+      "COURSE_GOAL_REACHED": {
+        "title": "Objectif des 70 cours atteint",
+        "message": "Bravo {name} : {goal} cours suivis cette année ! La récompense sera remise par l'école."
+      },
+      "COURSE_REMINDER": {
+        "title": "Rappel de cours",
+        "message": "{name} : cours {className} le {date} à {time}, salle {room}.{homework}"
+      },
+      "ARCHIVE_PURGE_SOON": {
+        "title": "Archives bientôt anonymisées",
+        "message": "Les données de l'année {year} seront anonymisées le {date}. Exportez-les avant si besoin (Rapports)."
+      },
+      "ARCHIVE_PURGED": {
+        "title": "Archives anonymisées",
+        "message": "Année {year} : {students} élèves et {parents} parents anonymisés, textes libres vidés."
+      },
+      "UNPAID_FEES": {
+        "title": "Impayés de cotisation",
+        "message": "{count, plural, one {# élève est} other {# élèves sont}} en retard de 2 mois ou plus : {names}. Voir la liste de relance."
+      }
+    },
+    "collectiveCourse": "collectif",
+    "homeworkPrefix": "À préparer :"
   },
   "schoolYear": {
     "title": "Année scolaire",
     "current": "Année en cours",
-    "archive": "Archiver",
     "startNewYear": "Commencer une nouvelle année scolaire",
-    "confirmArchive": "Êtes-vous sûr de vouloir archiver cette année scolaire ?",
-    "yearName": "Nom de l'année (ex. 2025-2026)"
+    "yearName": "Nom de l'année (ex. 2025-2026)",
+    "close": "Clôturer l'année",
+    "closeTitle": "Clôturer {name}",
+    "closeHint": "L'année passe en lecture seule. Rien n'est supprimé : l'historique reste consultable par l'administration.",
+    "summary": "Résumé",
+    "summaryKept": "Conservé et archivé : {classes} classes, {courses} cours, {students} élèves, {sessionsHeld} séances, {attendances} présences, {payments} paiements.",
+    "summaryCounters": "Les compteurs de cours repartent de zéro dans la nouvelle année.",
+    "summaryRemoved": "{count, plural, one {# séance prévue après aujourd'hui, encore vide, sera retirée.} other {# séances prévues après aujourd'hui, encore vides, seront retirées.}}",
+    "needNextYear": "Créez d'abord l'année suivante dans le formulaire ci-dessous.",
+    "nextYear": "Année qui commence",
+    "copyPlanning": "Reprendre les classes et le planning comme point de départ",
+    "keepStudents": "Garder chaque élève dans sa classe (sinon, les élèves sont à replacer)",
+    "cancel": "Annuler",
+    "confirmClose": "Clôturer et ouvrir l'année suivante",
+    "closed": "clôturée",
+    "prepared": "en préparation",
+    "newYearHint": "La première année s'ouvre tout de suite. Les suivantes sont préparées ici, puis ouvertes en clôturant l'année en cours.",
+    "viewedYear": "Année affichée",
+    "archivedBanner": "Année {name} clôturée : consultation seulement, rien ne peut y être modifié.",
+    "closeRetention": "Trois ans après la clôture, les élèves et parents qui ne sont pas revenus seront anonymisés et les textes libres de l'année vidés (les paiements restent).",
+    "retentionDue": "Anonymisation prévue le {date}",
+    "purgedOn": "Anonymisée le {date}",
+    "simulate": "Simuler",
+    "simulation": "Seraient anonymisés : {students, plural, =0 {aucun élève} one {# élève} other {# élèves}}, {parents, plural, =0 {aucun parent} one {# parent} other {# parents}}. Textes vidés : {sessions} séances, {meetings} réunions, {progress} objectifs supprimés, {appraisals} appréciations supprimées."
   },
   "days": {
     "sunday": "Dimanche",
@@ -251,7 +465,17 @@
     "thisWeekLearned": "Appris cette semaine",
     "homeworkToDo": "Devoirs à faire",
     "addChild": "Ajouter un enfant",
-    "viewDetails": "Voir les détails"
+    "viewDetails": "Voir les détails",
+    "nothingYet": "Rien de noté pour l'instant cette semaine.",
+    "dueOn": "pour le {day}",
+    "followUp": "Ma semaine",
+    "editChild": "Modifier ses informations",
+    "editChildHint": "La classe est choisie par l'association.",
+    "addChildHint": "La demande est envoyée à l'association, qui valide l'inscription et choisit la classe.",
+    "newPassword": "Nouveau mot de passe (laisser vide pour le garder)",
+    "sendRequest": "Envoyer la demande",
+    "pendingTitle": "En attente de validation",
+    "pendingHint": "L'association a reçu la demande. Vous serez prévenu à la validation."
   },
   "passwordRules": {
     "minLength": "Au moins 8 caractères",
@@ -267,6 +491,424 @@
     "pushNotifications": "Notifications push",
     "emailNotifications": "Notifications par e-mail",
     "disciplines": "Disciplines",
-    "disciplineName": "Nom de la discipline"
+    "disciplineName": "Nom de la discipline",
+    "lateTolerance": "Tolérance de retard (en minutes)",
+    "lateToleranceHint": "Un professeur qui badge dans ce délai est compté à l'heure. Au-delà, son retard est compté depuis le début du cours. Les badges déjà enregistrés ne changent pas.",
+    "renameDiscipline": "Renommer {name}",
+    "deleteDiscipline": "Supprimer {name}",
+    "deleteDisciplineConfirm": "Supprimer la discipline {name} ?",
+    "deleteDisciplineHint": "Possible seulement si aucune classe, même d'une année passée, ne l'utilise.",
+    "courseReminder": "Rappel de cours",
+    "courseReminderOne": "La veille",
+    "courseReminderTwo": "Deux jours avant",
+    "courseReminderNone": "Aucun rappel"
+  },
+  "session": {
+    "allPresent": "Tous présents",
+    "callParent": "Appeler le parent",
+    "contentHint": "Ce qui a été vu pendant le cours",
+    "homeworkNextWeek": "Devoirs pour la semaine suivante",
+    "unsaved": "Modifications non enregistrées",
+    "close": "Clôturer le cours",
+    "closed": "Cours clôturé",
+    "closeAnyway": "Clôturer quand même",
+    "missingTitle": "Il manque des informations",
+    "missingContent": "Le contenu du cours n'est pas renseigné",
+    "cancelled": "Cette séance est annulée.",
+    "open": "Ouvrir la séance",
+    "noCourseToday": "Vous n'avez pas de cours aujourd'hui.",
+    "noStudents": "Aucun élève dans cette classe.",
+    "retry": "Réessayer",
+    "saved": "Enregistré",
+    "loadError": "Le chargement a échoué. Réessayez.",
+    "saveError": "L'enregistrement a échoué. Réessayez.",
+    "searchStudent": "Rechercher un élève",
+    "collectiveHint": "Cours collectif : marquez les élèves venus. Un élève non marqué n'est pas compté absent.",
+    "shown": "{count, plural, one {# élève affiché sur {total}} other {# élèves affichés sur {total}}}"
+  },
+  "registrations": {
+    "title": "Inscriptions à valider",
+    "description": "Choisissez une classe pour chaque enfant, puis validez.",
+    "empty": "Aucune inscription en attente.",
+    "approve": "Valider l'inscription",
+    "reject": "Refuser",
+    "reason": "Motif du refus",
+    "confirmReject": "Confirmer le refus",
+    "age": "{age} ans",
+    "outsideAgeRange": "Attention : cette classe est prévue pour les {min}-{max} ans.",
+    "pending": "Enfants en attente de validation : {count}"
+  },
+  "privacy": {
+    "title": "Politique de confidentialité",
+    "updated": "Version du {date}",
+    "incomplete": "Version provisoire : les informations sur l'association restent à compléter.",
+    "missing": "À compléter",
+    "intro": "Cette page explique quelles données nous utilisons pour gérer les cours, pourquoi, et quels sont vos droits.",
+    "who": "Qui est responsable de vos données",
+    "details": {
+      "name": "Association :",
+      "address": "Adresse :",
+      "representative": "Responsable :",
+      "contact": "Contact pour vos données :",
+      "host": "Hébergeur :"
+    },
+    "data": {
+      "title": "Les données utilisées",
+      "items": [
+        "Parents : nom, prénom, email, téléphone, langue et préférences.",
+        "Enfants : nom, prénom, email, sexe, date de naissance, classe, présences, retards, progression et devoirs.",
+        "Professeurs et administrateurs : nom, prénom, email, téléphone et cours assurés.",
+        "Cotisations : montants, dates et état des paiements. Aucune donnée de carte bancaire n'est enregistrée.",
+        "L'inscription à un cours religieux peut révéler une conviction religieuse. Cette donnée est sensible et reçoit une protection particulière."
+      ]
+    },
+    "purposes": {
+      "title": "Pourquoi nous les utilisons",
+      "items": [
+        "Gérer les inscriptions, les classes et le planning.",
+        "Suivre les présences, les retards et les progrès de chaque élève.",
+        "Prévenir les parents, par exemple après plusieurs absences.",
+        "Suivre les cotisations et établir les statistiques de l'association.",
+        "Vos données ne sont ni vendues, ni utilisées pour de la publicité."
+      ]
+    },
+    "basis": {
+      "title": "Votre accord",
+      "items": [
+        "Le parent ou représentant légal donne son accord pour ses propres données et celles de ses enfants, y compris celles qui peuvent révéler une conviction religieuse.",
+        "Vous pouvez retirer cet accord à tout moment. L'association ne pourra alors plus gérer l'inscription dans l'application."
+      ]
+    },
+    "access": {
+      "title": "Qui peut les voir",
+      "items": [
+        "Les administrateurs de l'association, pour gérer les inscriptions, les cours et les cotisations.",
+        "Les professeurs, uniquement pour leurs élèves : présences, progression et coordonnées des parents. Ils ne voient pas les cotisations.",
+        "Les parents, uniquement pour leurs enfants. Les élèves, uniquement pour eux-mêmes.",
+        "L'hébergeur, qui conserve les données pour le compte de l'association."
+      ]
+    },
+    "retention": {
+      "title": "Combien de temps",
+      "items": [
+        "Pendant l'année scolaire en cours, puis 3 ans dans les archives. Les données sont ensuite supprimées, sauf si la loi impose de les garder plus longtemps.",
+        "Les paiements sont des pièces comptables : ils sont gardés 10 ans avec le nom de l'enfant et du payeur, même après la suppression du compte.",
+        "Les sauvegardes sont conservées 30 jours."
+      ]
+    },
+    "rights": {
+      "title": "Vos droits",
+      "items": [
+        "Vous pouvez consulter, corriger ou faire supprimer vos données et celles de vos enfants, en recevoir une copie, ou demander d'en limiter l'utilisation.",
+        "Depuis la fiche de votre enfant, vous pouvez demander la suppression de son compte. Elle est faite sous 30 jours : son identité est effacée et ses présences ne restent que dans des statistiques sans nom. Ses paiements gardent son nom et celui du payeur, car la comptabilité doit les conserver. Les données effacées disparaissent des sauvegardes au plus tard 30 jours après.",
+        "Écrivez au contact indiqué en haut de cette page. Une réponse vous est donnée sous 30 jours.",
+        "Si la réponse ne vous convient pas, vous pouvez saisir la CNIL : www.cnil.fr."
+      ]
+    },
+    "security": {
+      "title": "Sécurité et cookies",
+      "items": [
+        "Les mots de passe ne sont jamais enregistrés en clair, et chaque personne n'accède qu'aux données qui la concernent.",
+        "Pour bloquer les tentatives de piratage, l'adresse internet utilisée à la connexion est gardée peu de temps, sous une forme codée.",
+        "Seuls des cookies nécessaires sont utilisés : garder votre connexion et votre langue. Aucun cookie ne sert à vous suivre."
+      ]
+    }
+  },
+  "substitution": {
+    "title": "Remplacement",
+    "mine": "Mes remplacements",
+    "date": "Jour",
+    "teacher": "Remplaçant",
+    "choose": "Choisir un professeur",
+    "busy": "occupé",
+    "assign": "Affecter",
+    "remove": "Retirer le remplaçant",
+    "saved": "Remplacement enregistré.",
+    "error": "L'enregistrement a échoué. Réessayez.",
+    "cancelled": "Cette séance est annulée.",
+    "replacing": "Vous remplacez {name}",
+    "substitutedBy": "Remplacé par {name}",
+    "history": "{substitute} remplace {teacher} pour cette séance.",
+    "teacherBusy": "Ce professeur a déjà un cours à cette heure-là."
+  },
+  "checkIn": {
+    "title": "Votre arrivée",
+    "teacherTitle": "Arrivée du professeur",
+    "badge": "Badger mon arrivée",
+    "arrivedAt": "Arrivé à {time}",
+    "onTime": "à l'heure",
+    "late": "{minutes} min de retard",
+    "missing": "Pas de badge pour cette séance. L'administration peut saisir l'heure d'arrivée.",
+    "correct": "Corriger l'heure",
+    "error": "Le badge n'a pas été enregistré. Réessayez."
+  },
+  "errors": {
+    "loadFailed": "Le chargement a échoué.",
+    "saveFailed": "L'enregistrement a échoué. Votre saisie est conservée : réessayez.",
+    "invalid": "Certaines informations sont incorrectes. Vérifiez le formulaire.",
+    "forbidden": "Vous n'avez pas le droit de faire cette action.",
+    "conflict": "Les données ont changé entre-temps. Rechargez la page.",
+    "offline": "Pas de connexion internet. Réessayez dans un instant.",
+    "retry": "Réessayer",
+    "saved": "Enregistré",
+    "yearClosed": "Cette année scolaire est clôturée : ses données ne peuvent plus être modifiées.",
+    "roomTaken": "Salle déjà prise : {room} accueille « {course} » de {start} à {end}.",
+    "teacherBusy": "Professeur déjà occupé : {teacher} donne « {course} » de {start} à {end}.",
+    "lastAdmin": "Il doit rester au moins un administrateur.",
+    "nameTaken": "Ce nom est déjà utilisé.",
+    "inUse": "Impossible : encore utilisé par {list}.",
+    "usedBy": {
+      "courses": "{count, plural, one {# cours} other {# cours}}",
+      "students": "{count, plural, one {# élève} other {# élèves}}",
+      "classes": "{count, plural, one {# classe} other {# classes}}",
+      "decisions": "{count, plural, one {# décision} other {# décisions}}"
+    }
+  },
+  "closures": {
+    "title": "Fermetures",
+    "hint": "Vacances, jours fériés et autres jours sans cours. Les séances prévues ces jours-là sont retirées.",
+    "name": "Nom",
+    "start": "Du",
+    "end": "Au (inclus)",
+    "add": "Ajouter une fermeture",
+    "remove": "Supprimer {name}",
+    "kept": "{count, plural, one {# séance déjà préparée (remplaçant, contenu…) a été gardée : annulez-la depuis « Cours » si besoin.} other {# séances déjà préparées (remplaçant, contenu…) ont été gardées : annulez-les depuis « Cours » si besoin.}}"
+  },
+  "erasure": {
+    "title": "Demandes d'effacement",
+    "hint": "À traiter sous 30 jours. L'effacement est définitif : identité, email, mot de passe, date de naissance et notifications sont supprimés. Les présences restent sans nom pour les statistiques ; les paiements gardent leurs notes et le nom de l'enfant et du payeur, comme pièces comptables.",
+    "requestedBy": "Demandé par {parent} le {date}",
+    "dueOn": "{count, plural, one {À traiter avant le {date} (# jour)} other {À traiter avant le {date} (# jours)}}",
+    "overdue": "En retard : échéance dépassée le {date}",
+    "erase": "Effacer définitivement",
+    "confirmTitle": "Effacer {name} ?",
+    "confirmHint": "Cette action est irréversible. Le compte ne pourra plus être utilisé et l'enfant ne pourra plus être retrouvé.",
+    "confirmCheck": "Je confirme l'effacement définitif",
+    "confirmErase": "Effacer",
+    "ask": "Demander la suppression du compte de cet enfant",
+    "askTitle": "Demander la suppression du compte ?",
+    "askHint": "L'association efface le compte sous 30 jours. Les présences restent dans les statistiques, sans nom. Les paiements, pièces comptables, gardent le nom de l'enfant et du payeur. Cette demande ne peut pas être annulée en ligne.",
+    "confirmAsk": "Envoyer la demande",
+    "requested": "Demande de suppression envoyée le {date}. Elle sera traitée au plus tard le {due}.",
+    "pending": "{count, plural, one {# demande d'effacement à traiter, échéance dans {days} jours.} other {# demandes d'effacement à traiter, première échéance dans {days} jours.}}"
+  },
+  "jobs": {
+    "title": "Tâches automatiques",
+    "hint": "Lancées chaque jour par l'hébergeur : nettoyage et rappels.",
+    "notRunning": "Les tâches automatiques ne tournent pas depuis plus de 2 jours. Vérifiez leur planification (voir DEPLOYMENT.md).",
+    "lastSuccess": "Dernière réussite : {date}",
+    "never": "Jamais lancée",
+    "failed": "dernier essai en erreur",
+    "names": {
+      "rate-limits": "Nettoyage des blocages de connexion",
+      "erasure-deadlines": "Rappels des demandes d'effacement",
+      "decision-reviews": "Rappels de revue des décisions",
+      "course-reminders": "Rappels de cours",
+      "archive-retention": "Anonymisation des archives après 3 ans",
+      "unpaid-fees": "Alerte des impayés de 2 mois",
+      "email-retries": "Relance des emails en échec"
+    }
+  },
+  "roles": {
+    "ADMIN": "Administrateur",
+    "TEACHER": "Professeur",
+    "PARENT": "Parent",
+    "STUDENT": "Élève"
+  },
+  "admins": {
+    "title": "Administrateurs",
+    "hint": "Un professeur ou un parent peut recevoir les droits d'administration. Il garde son propre espace et passe à l'espace admin depuis le menu.",
+    "alsoAdmin": "{role} et admin",
+    "revoke": "Retirer les droits",
+    "grant": "Donner les droits",
+    "grantTo": "Donner les droits d'administration à",
+    "choose": "Choisir une personne",
+    "history": "Historique",
+    "granted": "{date} : {by} a donné les droits à {user}",
+    "revoked": "{date} : {by} a retiré les droits de {user}",
+    "confirmGrant": "Donner les droits d'administration à {name} ?",
+    "confirmGrantHint": "Cette personne pourra voir et modifier toutes les données : élèves, familles, paiements, réunions.",
+    "confirmRevoke": "Retirer les droits d'administration de {name} ?",
+    "confirmRevokeHint": "Cela prend effet immédiatement. Cette personne garde son propre espace.",
+    "switchToAdmin": "Passer à l'espace admin",
+    "switchToOwn": "Revenir à mon espace"
+  },
+  "reEnrollment": {
+    "title": "Réinscription {year}",
+    "officeHint": "En septembre, demandez aux familles si chaque enfant continue. Un enfant confirmé est placé dans une classe ; un enfant non réinscrit quitte sa classe, son compte est gardé.",
+    "open": "Ouvrir la réinscription",
+    "openConfirm": "Ouvrir la réinscription {year} ?",
+    "openHint": "Chaque famille reçoit une notification et répond pour chacun de ses enfants. Recommencer ajoute les enfants inscrits depuis.",
+    "addNew": "Ajouter les enfants inscrits depuis",
+    "summary": "Réponses",
+    "status": {
+      "CONFIRMED": "À placer",
+      "APPROVED": "Réinscrits",
+      "PENDING": "Sans réponse",
+      "DECLINED": "Non réinscrits",
+      "NO_ANSWER": "Clos sans réponse"
+    },
+    "toPlace": "Confirmés, à placer dans une classe",
+    "classFor": "Classe de {name}",
+    "chooseClass": "Choisir une classe",
+    "place": "Valider",
+    "allAnswers": "Toutes les réponses",
+    "close": "Clore la campagne",
+    "closeConfirm": "Clore la réinscription ?",
+    "closeHint": "{count, plural, one {# enfant sans réponse quitte sa classe.} other {# enfants sans réponse quittent leur classe.}} Les comptes sont gardés et un parent peut encore répondre.",
+    "familyHint": "Indiquez pour chaque enfant s'il continue cette année. Vous pouvez changer d'avis tant que l'école n'a pas validé.",
+    "familyStatus": {
+      "PENDING": "En attente de votre réponse",
+      "NO_ANSWER": "En attente de votre réponse",
+      "CONFIRMED": "Confirmé, en attente de l'école",
+      "DECLINED": "Non réinscrit",
+      "APPROVED": "Réinscrit"
+    },
+    "placedIn": "Réinscrit en {className}",
+    "confirm": "Réinscrire",
+    "decline": "Ne pas réinscrire",
+    "checkDetails": "Vérifier ses informations"
+  },
+  "courseGoal": {
+    "attended": "{count, plural, =0 {Aucun cours suivi} one {# cours suivi} other {# cours suivis}}",
+    "remaining": "{count, plural, one {Encore # cours avant la récompense} other {Encore # cours avant la récompense}}",
+    "reached": "Objectif atteint",
+    "progressLabel": "{attended} cours sur {goal}",
+    "congratulations": "Bravo, {goal} cours suivis cette année ! La récompense sera remise par l'école.",
+    "rewardGiven": "Bravo ! Récompense remise le {date}.",
+    "officeTitle": "Récompenses des 70 cours",
+    "officeSummary": "{count, plural, =0 {Toutes les récompenses ont été remises.} one {# élève a atteint {goal} cours et attend sa récompense.} other {# élèves ont atteint {goal} cours et attendent leur récompense.}}",
+    "givenOn": "Remise le {date}",
+    "markGiven": "Marquer comme remise",
+    "undo": "Annuler la remise",
+    "undoTitle": "Annuler la remise ?",
+    "undoText": "La récompense de {name} sera de nouveau à remettre.",
+    "classCoursesOnly": "Seuls les cours de la classe comptent, pas les cours collectifs."
+  },
+  "email": {
+    "open": "Ouvrir l'application",
+    "seeApp": "Ouvrez l'application pour voir le détail.",
+    "footer": "Vous recevez cet email car les notifications par email sont activées sur votre compte. Pour les arrêter : Paramètres > Notifications.",
+    "testTitle": "Email de test",
+    "testBody": "Si vous lisez ce message, l'envoi des emails de l'application fonctionne."
+  },
+  "emailSettings": {
+    "title": "Emails",
+    "modeTest": "Mode test : aucun email ne part. L'hébergeur active Brevo avec EMAIL_PROVIDER (voir DEPLOYMENT.md).",
+    "modeBrevo": "Envoi par Brevo depuis {from}.",
+    "notConfigured": "Brevo est choisi mais la clé ou l'adresse d'expédition manque.",
+    "week": "7 derniers jours : {sent} envoyés, {pending} en attente, {failed} en échec.",
+    "lastError": "Dernière erreur ({date}) : {error}",
+    "send": "M'envoyer un email de test",
+    "sent": "Email de test envoyé à {email}. Vérifiez qu'il n'est pas dans les indésirables.",
+    "sentTest": "Mode test : l'email a été préparé mais n'est pas parti.",
+    "failed": "L'envoi a échoué : {error}"
+  },
+  "install": {
+    "title": "Installer l'application",
+    "hint": "Ajoutez l'application à l'écran d'accueil de votre téléphone : elle s'ouvre en plein écran, comme une application.",
+    "installed": "L'application est installée sur cet appareil.",
+    "button": "Installer",
+    "banner": "Installez l'application sur votre téléphone pour l'ouvrir en un geste.",
+    "howTo": "Comment faire ?",
+    "later": "Plus tard",
+    "ios": {
+      "title": "Sur iPhone (Safari)",
+      "step1": "Ouvrez ce site dans Safari.",
+      "step2": "Touchez le bouton Partager (le carré avec une flèche vers le haut).",
+      "step3": "Choisissez « Sur l'écran d'accueil », puis « Ajouter »."
+    },
+    "android": {
+      "title": "Sur Android (Chrome)",
+      "step1": "Ouvrez ce site dans Chrome.",
+      "step2": "Touchez le menu (les trois points en haut à droite).",
+      "step3": "Choisissez « Installer l'application » ou « Ajouter à l'écran d'accueil »."
+    }
+  },
+  "passwordReset": {
+    "forgotTitle": "Mot de passe oublié",
+    "forgotHint": "Indiquez l'email de votre compte : vous recevrez un lien pour choisir un nouveau mot de passe.",
+    "forgotSend": "Envoyer le lien",
+    "forgotSent": "Si un compte existe avec cette adresse, un email vient de partir. Regardez aussi dans les indésirables. Le lien est valable 1 heure.",
+    "backToLogin": "Retour à la connexion",
+    "resetTitle": "Nouveau mot de passe",
+    "newPassword": "Nouveau mot de passe",
+    "resetSave": "Enregistrer le mot de passe",
+    "resetInvalid": "Ce lien n'est plus valable : il a déjà servi ou a plus d'une heure.",
+    "askAgain": "Demander un nouveau lien",
+    "resetDone": "Mot de passe changé. Connectez-vous avec le nouveau.",
+    "changedDone": "Mot de passe changé. Reconnectez-vous avec le nouveau.",
+    "changeTitle": "Mot de passe",
+    "changeHint": "Après le changement, vous devrez vous reconnecter sur tous vos appareils.",
+    "currentPassword": "Mot de passe actuel",
+    "changeSave": "Changer le mot de passe",
+    "wrongPassword": "Le mot de passe actuel est incorrect.",
+    "childTitle": "Mot de passe de {name}",
+    "childHint": "Choisissez un nouveau mot de passe pour votre enfant. Il servira dès sa prochaine connexion.",
+    "childSaved": "Nouveau mot de passe de {name} enregistré.",
+    "emailTitle": "Choisir un nouveau mot de passe",
+    "emailBody": "Vous avez demandé à changer le mot de passe de votre compte. Ce lien est valable 1 heure et ne sert qu'une fois.",
+    "emailIgnore": "Si vous n'êtes pas à l'origine de cette demande, ignorez cet email : votre mot de passe ne change pas.",
+    "emailAction": "Choisir un nouveau mot de passe"
+  },
+  "boardMembers": {
+    "title": "Membres du bureau",
+    "hint": "Les personnes pointées aux réunions. Une réunion montre les membres en fonction à sa date.",
+    "add": "Ajouter un membre",
+    "edit": "Modifier le membre",
+    "empty": "Aucun membre pour l'instant. Ajoutez les membres du bureau pour pointer leur présence.",
+    "firstName": "Prénom",
+    "lastName": "Nom",
+    "position": "Fonction",
+    "positionHint": "Président, trésorière…",
+    "startDate": "Début du mandat",
+    "endDate": "Fin du mandat",
+    "endDateHint": "Laissez vide tant que la personne est en fonction.",
+    "account": "Compte lié",
+    "noAccount": "Aucun compte",
+    "accountHint": "Facultatif : la personne n'a pas besoin de compte.",
+    "since": "Depuis le {date}",
+    "between": "Du {start} au {end}",
+    "presence": "{present} réunion(s) sur {meetings} cette année",
+    "presenceRate": "{rate} %",
+    "noMeetingYet": "Pas encore de réunion cette année",
+    "former": "Anciens membres ({count})",
+    "delete": "Supprimer",
+    "deleteConfirm": "Supprimer {name} de la liste ? À faire seulement pour une erreur de saisie.",
+    "inUse": "{name} a déjà été pointé(e) à une réunion : indiquez plutôt la fin de son mandat.",
+    "endBeforeStart": "La fin du mandat doit venir après son début.",
+    "noMembers": "Aucun membre en fonction à cette date. Ajoutez-les dans « Membres du bureau ».",
+    "endedOn": "Mandat terminé le {date}"
+  },
+  "appraisal": {
+    "title": "Appréciation générale",
+    "current": "Niveau actuel",
+    "none": "Pas encore d'appréciation.",
+    "givenBy": "Le {date}, par {name}",
+    "givenOn": "Le {date}",
+    "level": "Niveau",
+    "comment": "Commentaire (facultatif)",
+    "save": "Enregistrer l'appréciation",
+    "saved": "Appréciation enregistrée.",
+    "history": "Appréciations précédentes ({count})"
+  },
+  "push": {
+    "title": "Nouveau message de l'école",
+    "body": "Ouvrez l'application pour le lire.",
+    "testTitle": "Notifications activées",
+    "testBody": "Vous recevrez les messages de l'école sur cet appareil.",
+    "explain": "Recevez les messages de l'école même application fermée : cours annulé, remplaçant, rappel avant le cours. Le téléphone vous demandera votre accord.",
+    "enable": "Activer sur cet appareil",
+    "enabled": "Activées sur cet appareil.",
+    "disable": "Désactiver sur cet appareil",
+    "sendTest": "Envoyer un essai",
+    "testSent": "Essai envoyé : il arrive dans quelques secondes.",
+    "otherDevices": "{count, plural, one {Aussi activées sur # autre appareil.} other {Aussi activées sur # autres appareils.}}",
+    "blocked": "Les notifications sont bloquées pour ce site. Autorisez-les dans les réglages du navigateur, puis réessayez.",
+    "iosInstallFirst": "Sur iPhone, installez d'abord l'application sur l'écran d'accueil, puis ouvrez-la pour activer les notifications.",
+    "howToInstall": "Comment installer ?",
+    "unsupported": "Ce navigateur ne peut pas recevoir de notifications.",
+    "failed": "L'activation a échoué. Réessayez.",
+    "switchedOff": "Les notifications push sont désactivées dans vos préférences : rien ne sera envoyé."
   }
 }

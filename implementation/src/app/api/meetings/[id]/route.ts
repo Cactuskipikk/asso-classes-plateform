@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
+import { isYearClosed, yearClosed } from "@/lib/school-year";
 import {
   badRequest,
   forbidden,
@@ -32,7 +33,7 @@ export async function GET(_request: NextRequest, { params }: RouteParams) {
                 id: true,
                 firstName: true,
                 lastName: true,
-                role: true,
+                position: true,
               },
             },
           },
@@ -66,6 +67,7 @@ export async function PUT(request: NextRequest, { params }: RouteParams) {
 
     const existing = await prisma.boardMeeting.findUnique({ where: { id } });
     if (!existing) return notFound("Board meeting not found");
+    if (await isYearClosed(existing.schoolYearId)) return yearClosed();
 
     const meeting = await prisma.boardMeeting.update({
       where: { id },
@@ -79,6 +81,7 @@ export async function PUT(request: NextRequest, { params }: RouteParams) {
                 id: true,
                 firstName: true,
                 lastName: true,
+                position: true,
               },
             },
           },
@@ -103,8 +106,18 @@ export async function DELETE(_request: NextRequest, { params }: RouteParams) {
 
     const existing = await prisma.boardMeeting.findUnique({ where: { id } });
     if (!existing) return notFound("Board meeting not found");
+    if (await isYearClosed(existing.schoolYearId)) return yearClosed();
 
-    await prisma.boardMeeting.delete({ where: { id } });
+    // Decisions are followed for months (037): a meeting that has some is kept.
+    const decisions = await prisma.boardDecision.count({ where: { boardMeetingId: id } });
+    if (decisions > 0) {
+      return NextResponse.json({ error: "in_use", decisions }, { status: 409 });
+    }
+
+    await prisma.$transaction([
+      prisma.boardAttendance.deleteMany({ where: { boardMeetingId: id } }),
+      prisma.boardMeeting.delete({ where: { id } }),
+    ]);
 
     return NextResponse.json({ success: true });
   } catch (error) {

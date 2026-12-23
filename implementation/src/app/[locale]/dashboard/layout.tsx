@@ -27,6 +27,8 @@ export default async function DashboardLayout({ children, params }: Props) {
     lastName: sessionUser.lastName,
     email: sessionUser.email ?? "",
     role: sessionUser.role,
+    baseRole: sessionUser.baseRole ?? sessionUser.role,
+    canAdmin: Boolean(sessionUser.canAdmin),
   };
 
   return (

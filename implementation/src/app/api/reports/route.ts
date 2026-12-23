@@ -1,133 +1,88 @@
 import { NextResponse } from "next/server";
-import { format, startOfMonth, subMonths } from "date-fns";
 import { auth } from "@/lib/auth";
+import { centerDateKey, centerDayOfWeek } from "@/lib/center-time";
 import { prisma } from "@/lib/prisma";
-import {
-  forbidden,
-  getActiveSchoolYearId,
-  requireRoles,
-  serverError,
-  unauthorized,
-} from "@/lib/api-utils";
+import { buildYearReport, coursesWhere, reportFilter, sessionsHeldWhere } from "@/lib/reports";
+import { viewedYearId } from "@/lib/school-year";
+import { forbidden, requireRoles, serverError, unauthorized } from "@/lib/api-utils";
 
-function parseDurationHours(startTime: string, endTime: string): number {
-  const [startH, startM] = startTime.split(":").map(Number);
-  const [endH, endM] = endTime.split(":").map(Number);
-  return (endH * 60 + endM - (startH * 60 + startM)) / 60;
-}
+const ATTENDED = new Set(["PRESENT", "LATE"]);
+const rate = ({ present, total }: { present: number; total: number }) =>
+  total > 0 ? Math.round((present / total) * 100) : 0;
 
-export async function GET() {
+/** The figures of the Reports page, from the same computation as the exports. */
+export async function GET(request: Request) {
   try {
     const session = await auth();
     if (!session?.user) return unauthorized();
     if (!requireRoles(session.user.role, ["ADMIN"])) return forbidden();
 
-    const schoolYearId = await getActiveSchoolYearId();
-    const now = new Date();
-
-    const attendances = await prisma.attendance.findMany({
-      where: schoolYearId
-        ? {
-            courseSession: {
-              courseSchedule: { schoolYearId },
-            },
-          }
-        : undefined,
-      include: {
-        courseSession: { select: { date: true } },
-      },
-    });
-
-    const monthlyMap = new Map<string, { present: number; total: number }>();
-    for (let i = 11; i >= 0; i--) {
-      const month = subMonths(now, i);
-      const key = format(startOfMonth(month), "yyyy-MM");
-      monthlyMap.set(key, { present: 0, total: 0 });
+    const searchParams = new URL(request.url).searchParams;
+    const schoolYearId = await viewedYearId(searchParams);
+    const filter = reportFilter(searchParams);
+    if (!schoolYearId) {
+      // No school year yet: empty charts rather than an error on the dashboard.
+      return NextResponse.json({
+        year: null,
+        totals: null,
+        attendanceByMonth: [],
+        attendanceByDay: Array.from({ length: 7 }, (_, day) => ({ day, rate: 0, count: 0 })),
+        hoursPerTeacher: [],
+        studentsPerClass: [],
+      });
     }
 
-    for (const att of attendances) {
-      const key = format(startOfMonth(att.courseSession.date), "yyyy-MM");
-      const entry = monthlyMap.get(key);
-      if (!entry) continue;
-      entry.total += 1;
-      if (att.status === "PRESENT" || att.status === "LATE") {
-        entry.present += 1;
-      }
-    }
-
-    const attendanceByMonth = Array.from(monthlyMap.entries()).map(
-      ([month, data]) => ({
-        month,
-        rate:
-          data.total > 0 ? Math.round((data.present / data.total) * 100) : 0,
-      })
-    );
-
-    const weeklyMap = new Map<number, { present: number; total: number }>();
-    for (let d = 0; d <= 6; d++) {
-      weeklyMap.set(d, { present: 0, total: 0 });
-    }
-
-    for (const att of attendances) {
-      const day = att.courseSession.date.getDay();
-      const entry = weeklyMap.get(day)!;
-      entry.total += 1;
-      if (att.status === "PRESENT" || att.status === "LATE") {
-        entry.present += 1;
-      }
-    }
-
-    const attendanceByDay = Array.from(weeklyMap.entries()).map(
-      ([day, data]) => ({
-        day,
-        rate:
-          data.total > 0 ? Math.round((data.present / data.total) * 100) : 0,
-        count: data.total,
-      })
-    );
-
-    const teachers = await prisma.user.findMany({
-      where: { role: "TEACHER", active: true },
-      select: {
-        id: true,
-        firstName: true,
-        lastName: true,
-        titularCourses: {
-          where: { active: true, ...(schoolYearId ? { schoolYearId } : {}) },
-          select: { startTime: true, endTime: true },
-        },
-      },
-    });
-
-    const hoursPerTeacher = teachers.map((t) => ({
-      name: `${t.firstName} ${t.lastName}`,
-      hours: t.titularCourses.reduce(
-        (sum, c) => sum + parseDurationHours(c.startTime, c.endTime),
-        0
-      ),
-    }));
-
-    const classes = await prisma.class.findMany({
-      where: { active: true, ...(schoolYearId ? { schoolYearId } : {}) },
-      include: {
-        _count: {
-          select: {
-            students: { where: { role: "STUDENT", active: true } },
+    const [report, attendances, classes] = await Promise.all([
+      buildYearReport(schoolYearId, filter),
+      // Registers of sessions that took place, as in the report.
+      prisma.attendance.findMany({
+        where: {
+          courseSession: {
+            ...sessionsHeldWhere,
+            courseSchedule: { schoolYearId, ...coursesWhere(filter) },
           },
         },
-      },
-    });
+        select: { status: true, courseSession: { select: { date: true } } },
+      }),
+      prisma.class.findMany({
+        // Collective courses have no class of their own.
+        where: filter.collective
+          ? { id: { in: [] } }
+          : {
+              active: true,
+              schoolYearId,
+              ...(filter.disciplineId ? { disciplineId: filter.disciplineId } : {}),
+            },
+        select: {
+          name: true,
+          _count: { select: { students: { where: { role: "STUDENT", active: true } } } },
+        },
+        orderBy: { name: "asc" },
+      }),
+    ]);
 
-    const studentsPerClass = classes.map((c) => ({
-      name: c.name,
-      value: c._count.students,
-    }));
+    const byMonth = new Map(report.months.map((m) => [m, { present: 0, total: 0 }]));
+    const byDay = new Map(Array.from({ length: 7 }, (_, d) => [d, { present: 0, total: 0 }]));
+    for (const { status, courseSession } of attendances) {
+      const present = ATTENDED.has(status) ? 1 : 0;
+      for (const entry of [
+        byMonth.get(centerDateKey(courseSession.date).slice(0, 7)),
+        byDay.get(centerDayOfWeek(courseSession.date)),
+      ]) {
+        if (!entry) continue;
+        entry.total += 1;
+        entry.present += present;
+      }
+    }
 
     return NextResponse.json({
-      attendanceByMonth,
-      attendanceByDay,
-      hoursPerTeacher,
-      studentsPerClass,
+      year: report.year,
+      totals: report.totals,
+      attendanceByMonth: Array.from(byMonth, ([month, data]) => ({ month, rate: rate(data) })),
+      attendanceByDay: Array.from(byDay, ([day, data]) => ({ day, rate: rate(data), count: data.total })),
+      // Hours actually given, by whoever gave the course (substitutes included).
+      hoursPerTeacher: report.teachers.map((t) => ({ name: t.name, hours: t.total })),
+      studentsPerClass: classes.map((c) => ({ name: c.name, value: c._count.students })),
     });
   } catch (error) {
     return serverError(error);

@@ -1,6 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import { auth } from "@/lib/auth";
+import { canAccessStudent } from "@/lib/access";
 import { prisma } from "@/lib/prisma";
+import { isYearClosed, yearClosed } from "@/lib/school-year";
 import {
   badRequest,
   forbidden,
@@ -30,6 +32,10 @@ export async function PUT(request: NextRequest, { params }: RouteParams) {
 
     const existing = await prisma.progressItem.findUnique({ where: { id } });
     if (!existing) return notFound("Progress item not found");
+    if (await isYearClosed(existing.schoolYearId)) return yearClosed();
+    if (!(await canAccessStudent(session.user, existing.studentId))) {
+      return forbidden();
+    }
 
     const progressItem = await prisma.progressItem.update({
       where: { id },

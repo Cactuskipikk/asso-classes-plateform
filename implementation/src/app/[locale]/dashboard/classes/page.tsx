@@ -2,7 +2,8 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useTranslations } from "next-intl";
-import { BookOpen, Loader2, Plus, Users } from "lucide-react";
+import { BookOpen, Loader2, Pencil, Plus, Trash2, Users } from "lucide-react";
+import { ConfirmDialog } from "@/components/dashboard/confirm-dialog";
 import { PageHeader } from "@/components/dashboard/page-header";
 import { PageLoading } from "@/components/dashboard/page-loading";
 import { Badge } from "@/components/ui/badge";
@@ -73,14 +74,18 @@ export default function ClassesPage() {
   const [loading, setLoading] = useState(true);
   const [dialogOpen, setDialogOpen] = useState(false);
   const [saving, setSaving] = useState(false);
-  const [form, setForm] = useState({
+  const emptyForm = {
     name: "",
     organizationType: "BY_SUBJECT",
     ageMin: "",
     ageMax: "",
     disciplineId: "",
     schoolYearId: "",
-  });
+  };
+  const [form, setForm] = useState(emptyForm);
+  /** The class being corrected, or null when adding one. */
+  const [editing, setEditing] = useState<ClassItem | null>(null);
+  const [removing, setRemoving] = useState<ClassItem | null>(null);
 
   const teacherMap = useMemo(() => {
     const map = new Map<string, string>();
@@ -127,23 +132,39 @@ export default function ClassesPage() {
     setSelectedClass(detail);
   }
 
-  async function handleAdd(e: React.FormEvent) {
+  function openForm(cls: ClassItem | null) {
+    setEditing(cls);
+    const activeYear = schoolYears.find((y) => y.active);
+    setForm(
+      cls
+        ? {
+            name: cls.name,
+            organizationType: cls.organizationType,
+            ageMin: cls.ageMin?.toString() ?? "",
+            ageMax: cls.ageMax?.toString() ?? "",
+            disciplineId: cls.discipline.id,
+            schoolYearId: cls.schoolYear.id,
+          }
+        : { ...emptyForm, schoolYearId: activeYear?.id ?? "" }
+    );
+    setSelectedClass(null);
+    setDialogOpen(true);
+  }
+
+  async function handleSave(e: React.FormEvent) {
     e.preventDefault();
     setSaving(true);
+    const byAge = form.organizationType === "BY_AGE";
     try {
-      await apiFetch("/api/classes", {
-        method: "POST",
+      await apiFetch(editing ? `/api/classes/${editing.id}` : "/api/classes", {
+        method: editing ? "PUT" : "POST",
         body: JSON.stringify({
           name: form.name,
           organizationType: form.organizationType,
           disciplineId: form.disciplineId,
-          schoolYearId: form.schoolYearId,
-          ...(form.organizationType === "BY_AGE"
-            ? {
-                ageMin: parseInt(form.ageMin, 10),
-                ageMax: parseInt(form.ageMax, 10),
-              }
-            : {}),
+          ...(editing ? {} : { schoolYearId: form.schoolYearId }),
+          ageMin: byAge ? parseInt(form.ageMin, 10) : editing ? null : undefined,
+          ageMax: byAge ? parseInt(form.ageMax, 10) : editing ? null : undefined,
         }),
       });
       setDialogOpen(false);
@@ -160,7 +181,7 @@ export default function ClassesPage() {
       <PageHeader
         title={t("title")}
         actions={
-          <Button onClick={() => setDialogOpen(true)}>
+          <Button onClick={() => openForm(null)}>
             <Plus className="me-2 h-4 w-4" />
             {t("addClass")}
           </Button>
@@ -205,6 +226,26 @@ export default function ClassesPage() {
             <DialogTitle>{selectedClass?.name}</DialogTitle>
           </DialogHeader>
           {selectedClass && (
+            <div className="flex flex-wrap gap-2">
+              <Button size="sm" variant="outline" onClick={() => openForm(selectedClass)}>
+                <Pencil className="me-2 h-4 w-4" />
+                {tCommon("edit")}
+              </Button>
+              <Button
+                size="sm"
+                variant="outline"
+                className="text-destructive"
+                onClick={() => {
+                  setRemoving(selectedClass);
+                  setSelectedClass(null);
+                }}
+              >
+                <Trash2 className="me-2 h-4 w-4" />
+                {t("remove")}
+              </Button>
+            </div>
+          )}
+          {selectedClass && (
             <div className="rounded-lg border">
               <Table>
                 <TableHeader>
@@ -240,12 +281,13 @@ export default function ClassesPage() {
       <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>{t("addClass")}</DialogTitle>
+            <DialogTitle>{editing ? t("editClass", { name: editing.name }) : t("addClass")}</DialogTitle>
           </DialogHeader>
-          <form onSubmit={handleAdd} className="space-y-4">
+          <form onSubmit={handleSave} className="space-y-4">
             <div className="space-y-2">
-              <Label>{t("name")}</Label>
+              <Label htmlFor="class-name">{t("name")}</Label>
               <Input
+                id="class-name"
                 required
                 value={form.name}
                 onChange={(e) => setForm({ ...form, name: e.target.value })}
@@ -330,6 +372,18 @@ export default function ClassesPage() {
           </form>
         </DialogContent>
       </Dialog>
+
+      <ConfirmDialog
+        open={!!removing}
+        title={removing ? t("confirmRemove", { name: removing.name }) : ""}
+        description={t("confirmRemoveHint")}
+        confirmLabel={t("remove")}
+        onConfirm={async () => {
+          await apiFetch(`/api/classes/${removing!.id}`, { method: "DELETE" });
+          await load();
+        }}
+        onClose={() => setRemoving(null)}
+      />
     </div>
   );
 }

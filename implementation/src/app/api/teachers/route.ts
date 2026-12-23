@@ -45,7 +45,21 @@ export async function GET() {
       orderBy: [{ lastName: "asc" }, { firstName: "asc" }],
     });
 
-    return NextResponse.json(teachers);
+    const lates = await prisma.courseSession.groupBy({
+      by: ["checkInById"],
+      where: { lateMinutes: { gt: 0 }, checkInById: { in: teachers.map((t) => t.id) } },
+      _count: true,
+      _sum: { lateMinutes: true },
+    });
+    const byTeacher = new Map(lates.map((l) => [l.checkInById, l]));
+
+    return NextResponse.json(
+      teachers.map((teacher) => ({
+        ...teacher,
+        lateCount: byTeacher.get(teacher.id)?._count ?? 0,
+        lateMinutes: byTeacher.get(teacher.id)?._sum.lateMinutes ?? 0,
+      }))
+    );
   } catch (error) {
     return serverError(error);
   }

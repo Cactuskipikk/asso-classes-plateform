@@ -1,6 +1,9 @@
 import { NextRequest, NextResponse } from "next/server";
+import { classUsage, inUse, isUsed } from "@/lib/usage";
 import { auth } from "@/lib/auth";
+import { canSeeClassmates, visibleClassesWhere } from "@/lib/access";
 import { prisma } from "@/lib/prisma";
+import { isYearClosed, yearClosed } from "@/lib/school-year";
 import {
   badRequest,
   forbidden,
@@ -20,12 +23,12 @@ export async function GET(_request: NextRequest, { params }: RouteParams) {
 
     const { id } = await params;
 
-    const cls = await prisma.class.findUnique({
-      where: { id },
+    const cls = await prisma.class.findFirst({
+      where: { AND: [{ id }, visibleClassesWhere(session.user)] },
       include: {
         discipline: true,
         schoolYear: true,
-        students: {
+        students: canSeeClassmates(session.user) && {
           where: { role: "STUDENT", active: true },
           select: {
             id: true,
@@ -60,7 +63,11 @@ export async function GET(_request: NextRequest, { params }: RouteParams) {
       },
     });
 
-    if (!cls) return notFound("Class not found");
+    if (!cls) {
+      return session.user.role === "ADMIN"
+        ? notFound("Class not found")
+        : forbidden();
+    }
 
     const { _count, ...classData } = cls;
     return NextResponse.json({
@@ -87,6 +94,11 @@ export async function PUT(request: NextRequest, { params }: RouteParams) {
 
     const existing = await prisma.class.findUnique({ where: { id } });
     if (!existing) return notFound("Class not found");
+    if (await isYearClosed(existing.schoolYearId)) return yearClosed();
+    const discipline = await prisma.discipline.findUnique({
+      where: { id: parsed.data.disciplineId },
+    });
+    if (!discipline) return badRequest("Discipline not found");
 
     const cls = await prisma.class.update({
       where: { id },
@@ -124,6 +136,9 @@ export async function DELETE(_request: NextRequest, { params }: RouteParams) {
 
     const existing = await prisma.class.findUnique({ where: { id } });
     if (!existing) return notFound("Class not found");
+    if (await isYearClosed(existing.schoolYearId)) return yearClosed();
+    const usage = await classUsage(id);
+    if (isUsed(usage)) return inUse(usage);
 
     const cls = await prisma.class.update({
       where: { id },

@@ -1,5 +1,7 @@
 import { PrismaClient } from "@prisma/client";
 import bcrypt from "bcryptjs";
+import { assertSeedAllowed } from "../scripts/seed-guard";
+import { centerDateTime } from "../src/lib/center-time";
 
 const prisma = new PrismaClient();
 
@@ -8,6 +10,8 @@ async function hashPassword(password: string) {
 }
 
 async function main() {
+  assertSeedAllowed(process.env);
+
   const schoolYear = await prisma.schoolYear.upsert({
     where: { name: "2024-2025" },
     update: {
@@ -135,6 +139,7 @@ async function main() {
       password: parentPassword,
       firstName: "Fatma",
       lastName: "Ozturk",
+      phone: "06 00 00 00 00",
       role: "PARENT",
       gdprConsent: true,
       gdprConsentAt: new Date(),
@@ -145,6 +150,7 @@ async function main() {
       password: parentPassword,
       firstName: "Fatma",
       lastName: "Ozturk",
+      phone: "06 00 00 00 00",
       role: "PARENT",
       gdprConsent: true,
       gdprConsentAt: new Date(),
@@ -365,6 +371,19 @@ async function main() {
     }
   }
 
+  // A general appraisal of the first student (020), once.
+  if (!(await prisma.studentAppraisal.findFirst({ where: { studentId: student1.id } }))) {
+    await prisma.studentAppraisal.create({
+      data: {
+        studentId: student1.id,
+        level: "IN_PROGRESS",
+        comment: "Bonne participation, la lecture progresse.",
+        authorId: teacher1.id,
+        schoolYearId: schoolYear.id,
+      },
+    });
+  }
+
   const paymentData = [
     {
       studentId: student1.id,
@@ -411,6 +430,19 @@ async function main() {
     }
   }
 
+  // Fees (022): 50 € a month; Zeynep has a reduced rate decided by the office.
+  await prisma.schoolYear.update({ where: { id: schoolYear.id }, data: { feeAmount: 50 } });
+  await prisma.studentFee.upsert({
+    where: { studentId_schoolYearId: { studentId: student2.id, schoolYearId: schoolYear.id } },
+    update: {},
+    create: {
+      studentId: student2.id,
+      schoolYearId: schoolYear.id,
+      tariff: "REDUCED",
+      reducedAmount: 30,
+    },
+  });
+
   const meetingDate = new Date("2024-11-15T18:00:00");
   let boardMeeting = await prisma.boardMeeting.findFirst({
     where: { date: meetingDate, schoolYearId: schoolYear.id },
@@ -434,35 +466,21 @@ async function main() {
     });
   }
 
-  await prisma.boardAttendance.upsert({
-    where: {
-      boardMeetingId_memberId: {
-        boardMeetingId: boardMeeting.id,
-        memberId: admin.id,
-      },
-    },
-    update: { present: true },
-    create: {
-      boardMeetingId: boardMeeting.id,
-      memberId: admin.id,
-      present: true,
-    },
-  });
-
-  await prisma.boardAttendance.upsert({
-    where: {
-      boardMeetingId_memberId: {
-        boardMeetingId: boardMeeting.id,
-        memberId: teacher1.id,
-      },
-    },
-    update: { present: true },
-    create: {
-      boardMeetingId: boardMeeting.id,
-      memberId: teacher1.id,
-      present: true,
-    },
-  });
+  // The board (036): two members with an account, one without.
+  const board = [
+    { id: "seed-board-president", firstName: admin.firstName, lastName: admin.lastName, position: "Président", userId: admin.id, present: true },
+    { id: "seed-board-secretary", firstName: teacher1.firstName, lastName: teacher1.lastName, position: "Secrétaire", userId: teacher1.id, present: true },
+    { id: "seed-board-treasurer", firstName: "Fatma", lastName: "Yıldız", position: "Trésorière", userId: null, present: false },
+  ];
+  for (const { present, ...member } of board) {
+    const data = { ...member, startDate: new Date("2024-09-01") };
+    await prisma.boardMember.upsert({ where: { id: member.id }, update: data, create: data });
+    await prisma.boardAttendance.upsert({
+      where: { boardMeetingId_memberId: { boardMeetingId: boardMeeting.id, memberId: member.id } },
+      update: { present },
+      create: { boardMeetingId: boardMeeting.id, memberId: member.id, present },
+    });
+  }
 
   const decisions = [
     {
@@ -508,9 +526,10 @@ async function main() {
   }
 
   const sessionDates = [
-    { schedule: scheduleReligieux, date: new Date("2024-11-02T09:00:00") },
-    { schedule: scheduleArabe, date: new Date("2024-11-03T14:00:00") },
-    { schedule: scheduleInfo, date: new Date("2024-11-06T17:00:00") },
+    // Sessions are stored at noon, centre time.
+    { schedule: scheduleReligieux, date: centerDateTime("2024-11-02", "12:00") },
+    { schedule: scheduleArabe, date: centerDateTime("2024-11-03", "12:00") },
+    { schedule: scheduleInfo, date: centerDateTime("2024-11-06", "12:00") },
   ];
 
   for (const { schedule, date } of sessionDates) {

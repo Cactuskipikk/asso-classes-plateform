@@ -2,19 +2,21 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useTranslations } from "next-intl";
-import { format, startOfMonth, subMonths } from "date-fns";
-import { AlertTriangle, Loader2, Plus } from "lucide-react";
+import { format } from "date-fns";
+import { Loader2, Pencil, Plus, Trash2 } from "lucide-react";
+import { ConfirmDialog } from "@/components/dashboard/confirm-dialog";
+import {
+  FeeSettingsCard,
+  ReminderList,
+  StudentFeesCard,
+  type FeesData,
+} from "@/components/dashboard/fees";
 import { PageHeader } from "@/components/dashboard/page-header";
+import { YearPicker, yearQuery } from "@/components/dashboard/year-picker";
 import { PageLoading } from "@/components/dashboard/page-loading";
 import { StatCard } from "@/components/dashboard/stat-card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import {
-  Card,
-  CardContent,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
 import {
   Dialog,
   DialogContent,
@@ -42,9 +44,11 @@ import {
 import { Textarea } from "@/components/ui/textarea";
 import {
   apiFetch,
+  quietFetch,
   formatPerson,
 } from "@/lib/dashboard-helpers";
 import { CreditCard, Gift, Wallet } from "lucide-react";
+import { useDates } from "@/components/dashboard/use-dates";
 
 type Payment = {
   id: string;
@@ -55,49 +59,51 @@ type Payment = {
   student: { id: string; firstName: string; lastName: string };
 };
 
-type Student = {
-  id: string;
-  firstName: string;
-  lastName: string;
-  payments?: Payment[];
-};
 
 export default function PaymentsPage() {
+  const dates = useDates();
   const t = useTranslations("payments");
+  const tSession = useTranslations("session");
   const tCommon = useTranslations("common");
   const tStudents = useTranslations("students");
 
   const [payments, setPayments] = useState<Payment[]>([]);
-  const [students, setStudents] = useState<Student[]>([]);
+  const [fees, setFees] = useState<FeesData>({ year: null, students: [], late: [] });
   const [loading, setLoading] = useState(true);
   const [typeFilter, setTypeFilter] = useState("all");
   const [startDate, setStartDate] = useState("");
   const [endDate, setEndDate] = useState("");
   const [dialogOpen, setDialogOpen] = useState(false);
+  const [saveFailed, setSaveFailed] = useState(false);
   const [saving, setSaving] = useState(false);
-  const [form, setForm] = useState({
+  const newPayment = () => ({
     studentId: "",
     amount: "",
-    type: "NORMAL",
     date: format(new Date(), "yyyy-MM-dd"),
     notes: "",
   });
+  const [form, setForm] = useState(newPayment);
+  /** The payment being corrected, or null when recording a new one. */
+  const [editing, setEditing] = useState<Payment | null>(null);
+  const [removing, setRemoving] = useState<Payment | null>(null);
+
+  const [yearId, setYearId] = useState("");
 
   const load = useCallback(async () => {
     setLoading(true);
     try {
-      const params = new URLSearchParams();
+      const params = new URLSearchParams(yearQuery(yearId));
       if (typeFilter !== "all") params.set("type", typeFilter);
-      const [paymentsData, studentsData] = await Promise.all([
+      const [paymentsData, feesData] = await Promise.all([
         apiFetch<Payment[]>(`/api/payments?${params}`),
-        apiFetch<Student[]>("/api/students"),
+        apiFetch<FeesData>(`/api/fees?${yearQuery(yearId)}`),
       ]);
       setPayments(paymentsData);
-      setStudents(studentsData);
+      setFees(feesData);
     } finally {
       setLoading(false);
     }
-  }, [typeFilter]);
+  }, [typeFilter, yearId]);
 
   useEffect(() => {
     load();
@@ -112,41 +118,55 @@ export default function PaymentsPage() {
     });
   }, [payments, startDate, endDate]);
 
-  const summary = useMemo(() => {
-    const collected = filtered.reduce((s, p) => s + p.amount, 0);
-    const freeCount = filtered.filter((p) => p.type === "FREE").length;
-    const now = new Date();
-    const unpaid = students.filter((student) => {
-      const paidMonths = new Set(
-        (student.payments ?? [])
-          .filter((p) => p.amount > 0)
-          .map((p) => startOfMonth(new Date(p.date)).getTime())
-      );
-      const months = [
-        startOfMonth(subMonths(now, 1)).getTime(),
-        startOfMonth(now).getTime(),
-      ];
-      return months.some((m) => !paidMonths.has(m));
-    });
-    return { collected, freeCount, unpaidCount: unpaid.length, unpaidStudents: unpaid };
-  }, [filtered, students]);
+  const summary = useMemo(
+    () => ({
+      collected: filtered.reduce((s, p) => s + p.amount, 0),
+      // One calculation for the whole app (022): the same list as the dashboard.
+      lateCount: fees.late.length,
+      freeCount: fees.students.filter((s) => s.tariff === "FREE").length,
+    }),
+    [filtered, fees]
+  );
+  const chosen = fees.students.find((s) => s.studentId === form.studentId);
+  /** Correcting keeps the payment's rate; a new one takes the student's. */
+  const freeRate = editing ? editing.type === "FREE" : chosen?.tariff === "FREE";
 
-  async function handleAdd(e: React.FormEvent) {
+  function openForm(payment: Payment | null) {
+    setEditing(payment);
+    setSaveFailed(false);
+    setForm(
+      payment
+        ? {
+            studentId: payment.student.id,
+            amount: payment.amount.toString(),
+            date: payment.date.slice(0, 10),
+            notes: payment.notes ?? "",
+          }
+        : newPayment()
+    );
+    setDialogOpen(true);
+  }
+
+  async function handleSave(e: React.FormEvent) {
     e.preventDefault();
     setSaving(true);
+    setSaveFailed(false);
     try {
-      await apiFetch("/api/payments", {
-        method: "POST",
+      await quietFetch(editing ? `/api/payments/${editing.id}` : "/api/payments", {
+        method: editing ? "PUT" : "POST",
         body: JSON.stringify({
           studentId: form.studentId,
-          amount: parseFloat(form.amount),
-          type: form.type,
+          amount: freeRate ? 0 : parseFloat(form.amount),
+          type: editing?.type,
           date: form.date,
-          notes: form.notes || undefined,
+          notes: editing ? form.notes : form.notes || undefined,
         }),
       });
       setDialogOpen(false);
       await load();
+    } catch {
+      // The form keeps what was typed.
+      setSaveFailed(true);
     } finally {
       setSaving(false);
     }
@@ -165,12 +185,14 @@ export default function PaymentsPage() {
       <PageHeader
         title={t("title")}
         actions={
-          <Button onClick={() => setDialogOpen(true)}>
+          <Button onClick={() => openForm(null)}>
             <Plus className="me-2 h-4 w-4" />
             {t("addPayment")}
           </Button>
         }
       />
+
+      <YearPicker value={yearId} onChange={setYearId} />
 
       <div className="grid gap-4 sm:grid-cols-3">
         <StatCard
@@ -182,7 +204,7 @@ export default function PaymentsPage() {
         />
         <StatCard
           title={t("outstanding")}
-          value={summary.unpaidCount}
+          value={summary.lateCount}
           icon={CreditCard}
           borderColor="border-s-amber-500"
           iconBg="bg-amber-100 text-amber-600"
@@ -221,12 +243,15 @@ export default function PaymentsPage() {
               <TableHead>{t("type")}</TableHead>
               <TableHead>{t("date")}</TableHead>
               <TableHead>{t("notes")}</TableHead>
+              <TableHead className="w-24">
+                <span className="sr-only">{tCommon("actions")}</span>
+              </TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
             {filtered.length === 0 ? (
               <TableRow>
-                <TableCell colSpan={5} className="text-center text-muted-foreground">
+                <TableCell colSpan={6} className="text-center text-muted-foreground">
                   {tCommon("noResults")}
                 </TableCell>
               </TableRow>
@@ -240,9 +265,33 @@ export default function PaymentsPage() {
                   <TableCell>
                     <Badge variant="outline">{typeLabel(p.type)}</Badge>
                   </TableCell>
-                  <TableCell>{format(new Date(p.date), "PP")}</TableCell>
+                  <TableCell>{dates.day(p.date)}</TableCell>
                   <TableCell className="max-w-[200px] truncate">
-                    {p.notes ?? "—"}
+                    {p.notes || "—"}
+                  </TableCell>
+                  <TableCell className="whitespace-nowrap">
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      className="h-8 w-8"
+                      aria-label={t("editPayment", {
+                        name: formatPerson(p.student.firstName, p.student.lastName),
+                      })}
+                      onClick={() => openForm(p)}
+                    >
+                      <Pencil className="h-4 w-4" />
+                    </Button>
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      className="h-8 w-8 text-destructive"
+                      aria-label={t("deletePayment", {
+                        name: formatPerson(p.student.firstName, p.student.lastName),
+                      })}
+                      onClick={() => setRemoving(p)}
+                    >
+                      <Trash2 className="h-4 w-4" />
+                    </Button>
                   </TableCell>
                 </TableRow>
               ))
@@ -251,78 +300,79 @@ export default function PaymentsPage() {
         </Table>
       </div>
 
-      <Card className="border-amber-200">
-        <CardHeader>
-          <CardTitle className="flex items-center gap-2 text-amber-700">
-            <AlertTriangle className="h-5 w-5" />
-            {t("twoMonthsUnpaid")}
-          </CardTitle>
-        </CardHeader>
-        <CardContent className="space-y-2">
-          {summary.unpaidStudents.length === 0 ? (
-            <p className="text-sm text-muted-foreground">{tCommon("noResults")}</p>
-          ) : (
-            summary.unpaidStudents.map((s) => (
-              <div key={s.id} className="rounded-lg bg-amber-50 p-3 text-sm">
-                {formatPerson(s.firstName, s.lastName)}
-              </div>
-            ))
-          )}
-        </CardContent>
-      </Card>
+      <ReminderList late={fees.late} />
+
+      {fees.year && (
+        <>
+          <FeeSettingsCard key={fees.year.id} fees={fees} onSaved={load} />
+          <StudentFeesCard fees={fees} onSaved={load} />
+        </>
+      )}
 
       <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>{t("addPayment")}</DialogTitle>
+            <DialogTitle>
+              {editing
+                ? t("editPayment", {
+                    name: formatPerson(editing.student.firstName, editing.student.lastName),
+                  })
+                : t("addPayment")}
+            </DialogTitle>
           </DialogHeader>
-          <form onSubmit={handleAdd} className="space-y-4">
+          <form onSubmit={handleSave} className="space-y-4">
             <div className="space-y-2">
               <Label>{tStudents("name")}</Label>
               <Select
                 value={form.studentId}
-                onValueChange={(v) => setForm({ ...form, studentId: v })}
+                onValueChange={(v) => {
+                  const fee = fees.students.find((row) => row.studentId === v);
+                  // The amount expected for one period, when not typed yet.
+                  setForm({
+                    ...form,
+                    studentId: v,
+                    amount: form.amount || (fee?.perPeriod ? fee.perPeriod.toString() : ""),
+                  });
+                }}
               >
                 <SelectTrigger>
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  {students.map((s) => (
-                    <SelectItem key={s.id} value={s.id}>
+                  {editing && !chosen && (
+                    <SelectItem value={editing.student.id}>
+                      {formatPerson(editing.student.firstName, editing.student.lastName)}
+                    </SelectItem>
+                  )}
+                  {fees.students.map((s) => (
+                    <SelectItem key={s.studentId} value={s.studentId}>
                       {formatPerson(s.firstName, s.lastName)}
                     </SelectItem>
                   ))}
                 </SelectContent>
               </Select>
             </div>
-            <div className="grid grid-cols-2 gap-4">
+            {freeRate ? (
+              <p className="text-sm text-muted-foreground">{t("freeNoAmount")}</p>
+            ) : (
               <div className="space-y-2">
-                <Label>{t("amount")}</Label>
+                <Label htmlFor="payment-amount">{t("amount")}</Label>
                 <Input
+                  id="payment-amount"
                   type="number"
                   step="0.01"
+                  min="0.01"
                   required
                   value={form.amount}
                   onChange={(e) => setForm({ ...form, amount: e.target.value })}
                 />
+                {!editing && chosen?.perPeriod ? (
+                  <p className="text-xs text-muted-foreground">
+                    {t("suggested", { amount: chosen.perPeriod.toFixed(2) })}
+                  </p>
+                ) : null}
               </div>
-              <div className="space-y-2">
-                <Label>{t("type")}</Label>
-                <Select
-                  value={form.type}
-                  onValueChange={(v) => setForm({ ...form, type: v })}
-                >
-                  <SelectTrigger>
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="NORMAL">{t("normal")}</SelectItem>
-                    <SelectItem value="REDUCED">{t("reduced")}</SelectItem>
-                    <SelectItem value="FREE">{t("free")}</SelectItem>
-                  </SelectContent>
-                </Select>
-              </div>
-            </div>
+            )}
             <div className="space-y-2">
               <Label>{t("date")}</Label>
               <Input
@@ -339,6 +389,11 @@ export default function PaymentsPage() {
                 onChange={(e) => setForm({ ...form, notes: e.target.value })}
               />
             </div>
+            {saveFailed && (
+              <p role="alert" className="text-sm text-destructive">
+                {tSession("saveError")}
+              </p>
+            )}
             <DialogFooter>
               <Button type="button" variant="outline" onClick={() => setDialogOpen(false)}>
                 {tCommon("cancel")}
@@ -351,6 +406,31 @@ export default function PaymentsPage() {
           </form>
         </DialogContent>
       </Dialog>
+
+      <ConfirmDialog
+        open={!!removing}
+        title={
+          removing
+            ? t("deletePayment", {
+                name: formatPerson(removing.student.firstName, removing.student.lastName),
+              })
+            : ""
+        }
+        description={
+          removing
+            ? t("deletePaymentHint", {
+                amount: removing.amount.toFixed(2),
+                date: dates.day(removing.date),
+              })
+            : undefined
+        }
+        confirmLabel={tCommon("delete")}
+        onConfirm={async () => {
+          await apiFetch(`/api/payments/${removing!.id}`, { method: "DELETE" });
+          await load();
+        }}
+        onClose={() => setRemoving(null)}
+      />
     </div>
   );
 }

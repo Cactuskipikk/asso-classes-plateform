@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { nameTaken } from "@/lib/usage";
 import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import {
@@ -45,9 +46,7 @@ export async function POST(request: NextRequest) {
     const existing = await prisma.discipline.findUnique({
       where: { name: parsed.data.name },
     });
-    if (existing) {
-      return badRequest("A discipline with this name already exists");
-    }
+    if (existing) return nameTaken();
 
     const discipline = await prisma.discipline.create({
       data: parsed.data,

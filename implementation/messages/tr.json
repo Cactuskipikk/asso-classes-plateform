@@ -37,7 +37,7 @@
     "firstName": "Ad",
     "lastName": "Soyad",
     "phone": "Telefon",
-    "gdprConsent": "Kişisel verilerimin gizlilik politikasına uygun olarak işlenmesini kabul ediyorum",
+    "gdprConsent": "Dini bir inancı ortaya çıkarabilecek veriler dahil, kendi verilerimin ve çocuklarımın verilerinin işlenmesini kabul ediyorum.",
     "gdprConsentLabel": "Gizlilik onayı",
     "noAccount": "Hesabınız yok mu?",
     "hasAccount": "Zaten hesabınız var mı?",
@@ -46,7 +46,14 @@
     "registerError": "Kayıt sırasında bir hata oluştu",
     "passwordTooWeak": "Şifre güvenlik gereksinimlerini karşılamıyor",
     "childrenSection": "Kayıtlı çocuklar",
-    "privacyPolicy": "Gizlilik politikası"
+    "privacyPolicy": "Gizlilik politikası",
+    "rateLimited": "Çok fazla deneme yapıldı. Birkaç dakika sonra tekrar deneyin.",
+    "registrationPending": "Kaydınız derneğin onayını bekliyor. Kabul edildiğinde giriş yapabilirsiniz.",
+    "registrationRejected": "Kaydınız kabul edilmedi. Bilgi almak için dernekle iletişime geçin.",
+    "pendingTitle": "Kayıt gönderildi",
+    "emailTaken": "E-posta adresi zaten kullanılıyor: {emails}",
+    "fieldRequired": "zorunlu alan",
+    "sessionExpired": "Oturumunuz sona erdi. Devam etmek için tekrar giriş yapın."
   },
   "nav": {
     "dashboard": "Kontrol paneli",
@@ -63,7 +70,8 @@
     "settings": "Ayarlar",
     "notifications": "Bildirimler",
     "myCourses": "Kurslarım",
-    "myChildren": "Çocuklarım"
+    "myChildren": "Çocuklarım",
+    "registrations": "Kayıtlar"
   },
   "layout": {
     "language": "Dil",
@@ -77,9 +85,33 @@
     "todayCourses": "Bugünkü dersler",
     "unpaidAlerts": "Ödenmemiş uyarılar",
     "attendanceRate": "Devam oranı",
+    "attendanceByDay": "Günlere göre katılım",
     "recentActivity": "Son etkinlikler",
+    "recentAttendance": "Son yoklamalar",
     "quickActions": "Hızlı işlemler",
-    "coursesRemaining": "Kalan dersler"
+    "coursesRemaining": "Kalan dersler",
+    "addStudent": "Öğrenci ekle",
+    "addCourse": "Ders ekle",
+    "generateReport": "Rapor oluştur",
+    "studentsOverview": "Öğrencilere genel bakış",
+    "thisWeekSchedule": "Bu haftanın programı",
+    "nextCourseReminder": "Sonraki ders hatırlatması",
+    "nextCourse": "Sonraki ders",
+    "noNextCourse": "Şu an planlanmış ders yok.",
+    "homeworkToPrepare": "Hazırlanacak: {homework}",
+    "today": "Bugün",
+    "noCourseToday": "Bugün ders yok.",
+    "allCancelledToday": "{count, plural, other {Bugünün # dersi iptal edildi.}}",
+    "todaySessions": "Dersler",
+    "todayPresent": "Gelenler",
+    "todayAbsent": "Gelmeyenler",
+    "teachersLate": "Geç kalan öğretmenler",
+    "toTake": "{count, plural, other {Yoklaması alınmamış # başlamış ders}}",
+    "allTaken": "Başlamış tüm derslerin yoklaması alındı.",
+    "yearAttendanceRate": "Yıl boyunca katılım",
+    "decisionsDue": "{count, plural, other {Gözden geçirilecek # yönetim kurulu kararı}}",
+    "seePayments": "Ödemeleri gör",
+    "seeAttendance": "Yoklamaları gör"
   },
   "students": {
     "title": "Öğrenciler",
@@ -99,10 +131,13 @@
   "teachers": {
     "title": "Öğretmenler",
     "addTeacher": "Öğretmen ekle",
+    "name": "Ad",
     "titular": "Asıl öğretmen",
     "substitute": "Vekil",
     "type": "Tür",
-    "assignedCourses": "Atanan dersler"
+    "assignedCourses": "Atanan dersler",
+    "lates": "Gecikmeler",
+    "lateSummary": "{count} ({minutes} dk)"
   },
   "classes": {
     "title": "Sınıflar",
@@ -113,7 +148,11 @@
     "bySubject": "Konuya göre",
     "byAge": "Yaşa göre",
     "ageRange": "Yaş aralığı",
-    "studentCount": "Öğrenci sayısı"
+    "studentCount": "Öğrenci sayısı",
+    "editClass": "{name} düzenle",
+    "remove": "Sınıfı devre dışı bırak",
+    "confirmRemove": "{name} sınıfı devre dışı bırakılsın mı?",
+    "confirmRemoveHint": "Öğrencisi veya dersi olduğu sürece mümkün değildir. Geçmişi saklanır."
   },
   "courses": {
     "title": "Dersler",
@@ -125,14 +164,21 @@
     "room": "Oda",
     "teacher": "Öğretmen",
     "class": "Sınıf",
-    "collective": "Grup dersi",
+    "collective": "Toplu ders (tüm sınıflardan bütün öğrenciler)",
     "cancelled": "İptal edildi",
     "completed": "Tamamlandı",
     "scheduled": "Planlandı",
     "content": "İçerik",
     "homework": "Ödev",
     "cancelCourse": "Dersi iptal et",
-    "cancelReason": "İptal nedeni"
+    "cancelReason": "İptal nedeni",
+    "upcomingSessions": "Sonraki dersler",
+    "pastSessions": "Geçmiş dersler",
+    "collectiveName": "Toplu ders",
+    "collectiveHint": "Sınıf yok: ders bütün öğrencileri kapsar.",
+    "editCourse": "{name} düzenle",
+    "confirmRemoveCourse": "{name} dersi iptal edilsin mi?",
+    "confirmRemoveCourseHint": "Gelecek oturumlar plandan kaldırılır. Geçmiş oturumlar saklanır."
   },
   "attendance": {
     "title": "Yoklama",
@@ -142,7 +188,13 @@
     "lateMinutes": "Geç kalma süresi (dakika)",
     "markAttendance": "Yoklama al",
     "consecutiveAbsences": "Ardışık devamsızlıklar",
-    "absenceAlert": "Devamsızlık uyarısı"
+    "absenceAlert": "Devamsızlık uyarısı",
+    "arrivalTime": "Geliş saati",
+    "notMarked": "İşaretlenmedi",
+    "notMarkedCount": "İşaretlenmeyen öğrenciler: {count}",
+    "selectCourse": "Bugünkü dersi seçin",
+    "date": "Tarih",
+    "absencesInARow": "Arka arkaya {count} devamsızlık"
   },
   "payments": {
     "title": "Ödemeler",
@@ -154,8 +206,50 @@
     "reduced": "İndirimli",
     "free": "Ücretsiz",
     "unpaidAlert": "Ödenmemiş uyarı",
-    "monthsUnpaid": "Ödenmemiş ay sayısı",
-    "notes": "Notlar"
+    "notes": "Notlar",
+    "totalCollected": "Toplam tahsilat",
+    "outstanding": "Ödenmemiş",
+    "freeStudents": "Ücretsiz öğrenciler",
+    "twoMonthsUnpaid": "2+ aydır ödenmemiş",
+    "editPayment": "{name} ödemesini düzenle",
+    "deletePayment": "{name} ödemesini sil",
+    "deletePaymentHint": "{date} tarihli {amount} €. Silme işlemi kalıcıdır.",
+    "feeSettings": "Yıllık aidat",
+    "rhythm": "Ödeme sıklığı",
+    "rhythms": {
+      "MONTHLY": "Her ay",
+      "QUARTERLY": "Her dönem",
+      "YEARLY": "Yılda bir kez"
+    },
+    "perPeriod": {
+      "MONTHLY": "Aylık tutar",
+      "QUARTERLY": "Dönemlik tutar",
+      "YEARLY": "Yıllık tutar"
+    },
+    "monthsDue": "Ödenecek aylar",
+    "periods": "Dönemler",
+    "feeNotSet": "Ödenmemiş aidatları hesaplamak için aidat tutarını belirleyin.",
+    "yearReadOnly": "Kapanmış yıl: yalnızca okunabilir.",
+    "situation": "Öğrencilerin durumu",
+    "tariff": "Tarife",
+    "reducedAmount": "Dönem başına indirimli tutar",
+    "owedFrom": "Borç başlangıcı",
+    "owedFromHint": "Boş: yılın başı veya yeni öğrenci için kayıt tarihi.",
+    "paid": "Ödenen",
+    "amountDue": "Kalan borç",
+    "editFee": "{name} tarifesi",
+    "status": {
+      "upToDate": "Güncel",
+      "due": "Ödeme zamanı",
+      "late": "Gecikmiş",
+      "unset": "Tarife belirlenmedi",
+      "free": "Ücretsiz"
+    },
+    "monthsLate": "{count} ay gecikme",
+    "owes": "{amount} € borç",
+    "noParent": "Kayıtlı veli yok",
+    "suggested": "Beklenen tutar: {amount} €",
+    "freeNoAmount": "Ücretsiz tarifedeki öğrenci: tahsil edilecek bir şey yok."
   },
   "progress": {
     "title": "İlerleme",
@@ -165,7 +259,8 @@
     "learning": "Öğreniliyor",
     "itemTitle": "Öğe başlığı",
     "level": "Seviye",
-    "validate": "Onayla"
+    "validate": "Onayla",
+    "viewProgress": "İlerlemeyi gör"
   },
   "rooms": {
     "title": "Odalar",
@@ -173,7 +268,15 @@
     "name": "Ad",
     "capacity": "Kapasite",
     "occupied": "Dolu",
-    "available": "Müsait"
+    "available": "Müsait",
+    "todaySchedule": "Bugünün programı",
+    "editRoom": "{name} düzenle",
+    "removeRoom": "{name} devre dışı bırak",
+    "remove": "Devre dışı bırak",
+    "confirmRemove": "{name} salonu devre dışı bırakılsın mı?",
+    "confirmRemoveHint": "Artık derslere önerilmeyecek. Geçmişi saklanır. Yılın bir dersi kullandığı sürece mümkün değildir.",
+    "inactiveExists": "Devre dışı bırakılmış bir salon zaten bu adı taşıyor.",
+    "reactivate": "Bu salonu yeniden etkinleştir"
   },
   "meetings": {
     "title": "Yönetim kurulu toplantıları",
@@ -186,7 +289,16 @@
     "applied": "Uygulandı",
     "notApplied": "Uygulanmadı",
     "reason": "Neden",
-    "notes": "Notlar"
+    "notes": "Notlar",
+    "decisionsDueReview": "Gözden geçirilecek kararlar",
+    "notReviewed": "Henüz gözden geçirilmedi",
+    "reviewedOn": "{date} tarihinde gözden geçirildi",
+    "reasonRequired": "Kararın neden uygulanmadığını belirtin.",
+    "editReview": "Değerlendirmeyi değiştir",
+    "undoReview": "Değerlendirmeyi geri al",
+    "meetingOf": "{date} toplantısı",
+    "delete": "Toplantıyı sil",
+    "deleteConfirm": "{date} tarihli toplantı silinsin mi? Alınan yoklama da silinecek."
   },
   "reports": {
     "title": "Raporlar",
@@ -194,8 +306,18 @@
     "exportPowerPoint": "PowerPoint'e aktar",
     "attendanceReport": "Devam raporu",
     "studentHours": "Öğrenci saatleri",
-    "teacherHours": "Öğretmen saatleri",
-    "frequentation": "Katılım sıklığı"
+    "teacherHours": "Öğretmen başına verilen saatler",
+    "frequentation": "Katılım sıklığı",
+    "sessionsHeld": "Yapılan dersler",
+    "presences": "Öğrenci katılımları",
+    "studentHoursTotal": "Öğrencilerin katıldığı saatler",
+    "teacherHoursTotal": "Verilen ders saatleri",
+    "hoursNote": "Yalnızca yapılan dersler; yerine girilen ders vekil öğretmene sayılır. Excel ve PowerPoint ile aynı toplamlar.",
+    "studentsPerClass": "Sınıf başına öğrenci",
+    "exportHint": "Tam raporları indirmek için yukarıdaki düğmeleri kullanın.",
+    "discipline": "Branş",
+    "allDisciplines": "Tüm branşlar",
+    "collectiveCourses": "Toplu dersler"
   },
   "notifications": {
     "title": "Bildirimler",
@@ -205,14 +327,127 @@
     "absenceAlert": "Devamsızlık uyarısı",
     "paymentReminder": "Ödeme hatırlatması",
     "courseReminder": "Ders hatırlatması",
-    "courseCancelled": "Ders iptal edildi"
+    "courseCancelled": "Ders iptal edildi",
+    "new": "Yeni",
+    "open": "Aç",
+    "reasonPrefix": "Neden:",
+    "types": {
+      "ABSENCE_ALERT": {
+        "title": "Tekrarlanan devamsızlık",
+        "message": "Çocuğunuz {name} arka arkaya birkaç kez derse gelmedi. Lütfen bize nedenini bildirin."
+      },
+      "COURSE_CANCELLED": {
+        "title": "Ders iptal edildi",
+        "message": "{date} saat {time} tarihli {className} dersi iptal edildi.{reason}"
+      },
+      "SUBSTITUTE_ASSIGNED": {
+        "title": "Yeni vekâlet",
+        "message": "{date} saat {time} tarihli {className} dersinde {teacher} yerine derse gireceksiniz."
+      },
+      "SUBSTITUTE_REMOVED": {
+        "title": "Vekâlet iptal edildi",
+        "message": "{date} tarihli {className} dersinde artık {teacher} yerine girmiyorsunuz."
+      },
+      "SUBSTITUTION_IN_CLASS": {
+        "title": "Öğretmen değişikliği",
+        "message": "{date} saat {time} tarihli {className} dersini {substitute} verecek."
+      },
+      "REGISTRATION_SUBMITTED": {
+        "title": "Yeni kayıt",
+        "message": "{name} {count} çocuk kaydetti. Onaylanması gereken kayıt."
+      },
+      "REGISTRATION_APPROVED": {
+        "title": "Kayıt onaylandı",
+        "message": "{names} kaydı onaylandı. Hoş geldiniz!"
+      },
+      "REGISTRATION_REJECTED": {
+        "title": "Kayıt reddedildi",
+        "message": "Kaydınız kabul edilmedi. Neden: {reason}"
+      },
+      "DECISION_CREATED": {
+        "title": "Yönetim kurulunun yeni kararı",
+        "message": "{date} toplantısı: {description}"
+      },
+      "ERASURE_REQUESTED": {
+        "title": "Silme talebi",
+        "message": "{name}: veli hesabın silinmesini istiyor. {date} tarihinden önce işlenmeli."
+      },
+      "ERASURE_DONE": {
+        "title": "Hesap silindi",
+        "message": "Çocuğunuzun hesabının silinmesi talebi işlendi."
+      },
+      "ERASURE_DUE_SOON": {
+        "title": "Silme talebi yaklaşıyor",
+        "message": "{name}: silme talebi {date} tarihinden önce işlenmeli."
+      },
+      "ERASURE_OVERDUE": {
+        "title": "Silme talebi gecikti",
+        "message": "{name}: silme talebinin {date} tarihinden önce işlenmesi gerekiyordu."
+      },
+      "DECISION_REVIEW_DUE": {
+        "title": "Gözden geçirilecek karar",
+        "message": "{date} toplantısı: {description}. Üç ay geçti: karar uygulandı mı?"
+      },
+      "REENROLLMENT_OPEN": {
+        "title": "Yeniden kayıt açıldı",
+        "message": "Lütfen {names} için {year} yeniden kaydını onaylayın."
+      },
+      "REENROLLMENT_APPROVED": {
+        "title": "Yeniden kayıt onaylandı",
+        "message": "{name}, {className} sınıfına yeniden kaydedildi."
+      },
+      "COURSE_GOAL_REACHED": {
+        "title": "70 ders hedefine ulaşıldı",
+        "message": "Tebrikler {name}: bu yıl {goal} derse katıldı! Ödülü okul verecek."
+      },
+      "COURSE_REMINDER": {
+        "title": "Ders hatırlatması",
+        "message": "{name}: {className} dersi {date} saat {time}, {room} salonunda.{homework}"
+      },
+      "ARCHIVE_PURGE_SOON": {
+        "title": "Arşivler yakında anonimleştirilecek",
+        "message": "{year} yılının verileri {date} tarihinde anonimleştirilecek. Gerekirse önce dışa aktarın (Raporlar)."
+      },
+      "ARCHIVE_PURGED": {
+        "title": "Arşivler anonimleştirildi",
+        "message": "{year} yılı: {students} öğrenci ve {parents} veli anonimleştirildi, serbest metinler boşaltıldı."
+      },
+      "UNPAID_FEES": {
+        "title": "Ödenmemiş aidatlar",
+        "message": "{count} öğrenci 2 ay veya daha fazla gecikmede: {names}. Hatırlatma listesine bakın."
+      }
+    },
+    "collectiveCourse": "toplu",
+    "homeworkPrefix": "Hazırlanacak:"
   },
   "schoolYear": {
     "title": "Okul yılı",
     "current": "Mevcut yıl",
-    "archive": "Arşivle",
     "startNewYear": "Yeni okul yılı başlat",
-    "confirmArchive": "Bu okul yılını arşivlemek istediğinizden emin misiniz?"
+    "yearName": "Yıl adı (ör. 2025-2026)",
+    "close": "Yılı kapat",
+    "closeTitle": "{name} yılını kapat",
+    "closeHint": "Yıl salt okunur olur. Hiçbir şey silinmez: geçmiş yönetim tarafından görüntülenebilir.",
+    "summary": "Özet",
+    "summaryKept": "Korunan ve arşivlenen: {classes} sınıf, {courses} ders, {students} öğrenci, {sessionsHeld} oturum, {attendances} yoklama, {payments} ödeme.",
+    "summaryCounters": "Ders sayaçları yeni yılda sıfırdan başlar.",
+    "summaryRemoved": "Bugünden sonra planlanmış, henüz boş {count} ders kaldırılacak.",
+    "needNextYear": "Önce aşağıdaki formdan sonraki yılı oluşturun.",
+    "nextYear": "Başlayan yıl",
+    "copyPlanning": "Aynı sınıflar ve programla başla",
+    "keepStudents": "Her öğrenciyi sınıfında tut (aksi halde öğrenciler yeniden yerleştirilmeli)",
+    "cancel": "İptal",
+    "confirmClose": "Kapat ve sonraki yılı aç",
+    "closed": "kapatıldı",
+    "prepared": "hazırlanıyor",
+    "newYearHint": "İlk yıl hemen açılır. Sonrakiler burada hazırlanır, ardından mevcut yıl kapatılarak açılır.",
+    "viewedYear": "Gösterilen yıl",
+    "archivedBanner": "{name} yılı kapatıldı: yalnızca görüntüleme, hiçbir şey değiştirilemez.",
+    "closeRetention": "Kapanıştan üç yıl sonra, geri dönmeyen öğrenci ve veliler anonimleştirilecek ve yılın serbest metinleri boşaltılacak (ödemeler kalır).",
+    "retentionDue": "Anonimleştirme tarihi: {date}",
+    "purgedOn": "{date} tarihinde anonimleştirildi",
+    "simulate": "Simüle et",
+    "simulation": "Anonimleştirilecekler: {students, plural, =0 {öğrenci yok} other {# öğrenci}}, {parents, plural, =0 {veli yok} other {# veli}}. Boşaltılan metinler: {sessions} ders, {meetings} toplantı, {progress} hedef silinecek, {appraisals} değerlendirme silinecek."
   },
   "days": {
     "sunday": "Pazar",
@@ -230,7 +465,17 @@
     "thisWeekLearned": "Bu hafta öğrenilenler",
     "homeworkToDo": "Yapılacak ödevler",
     "addChild": "Çocuk ekle",
-    "viewDetails": "Detayları görüntüle"
+    "viewDetails": "Detayları görüntüle",
+    "nothingYet": "Bu hafta henüz bir şey yazılmadı.",
+    "dueOn": "{day} için",
+    "followUp": "Haftam",
+    "editChild": "Bilgileri düzenle",
+    "editChildHint": "Sınıfı dernek belirler.",
+    "addChildHint": "Talep derneğe gönderilir; kaydı onaylar ve sınıfı seçer.",
+    "newPassword": "Yeni şifre (aynı kalması için boş bırakın)",
+    "sendRequest": "Talebi gönder",
+    "pendingTitle": "Onay bekleniyor",
+    "pendingHint": "Dernek talebi aldı. Onaylandığında size bildirilecek."
   },
   "passwordRules": {
     "minLength": "En az 8 karakter",
@@ -246,6 +491,424 @@
     "pushNotifications": "Anlık bildirimler",
     "emailNotifications": "E-posta bildirimleri",
     "disciplines": "Branşlar",
-    "disciplineName": "Branş adı"
+    "disciplineName": "Branş adı",
+    "lateTolerance": "Geç kalma toleransı (dakika)",
+    "lateToleranceHint": "Bu süre içinde giriş yapan öğretmen zamanında sayılır. Süre aşılırsa gecikme dersin başlangıcından itibaren hesaplanır. Önceden kaydedilen girişler değişmez.",
+    "renameDiscipline": "{name} yeniden adlandır",
+    "deleteDiscipline": "{name} sil",
+    "deleteDisciplineConfirm": "{name} branşı silinsin mi?",
+    "deleteDisciplineHint": "Yalnızca hiçbir sınıf, geçmiş yıllardakiler dahil, kullanmıyorsa mümkündür.",
+    "courseReminder": "Ders hatırlatması",
+    "courseReminderOne": "Bir gün önce",
+    "courseReminderTwo": "İki gün önce",
+    "courseReminderNone": "Hatırlatma yok"
+  },
+  "session": {
+    "allPresent": "Herkes burada",
+    "callParent": "Veliyi ara",
+    "contentHint": "Derste işlenen konular",
+    "homeworkNextWeek": "Gelecek haftanın ödevi",
+    "unsaved": "Kaydedilmemiş değişiklikler",
+    "close": "Dersi kapat",
+    "closed": "Ders kapatıldı",
+    "closeAnyway": "Yine de kapat",
+    "missingTitle": "Eksik bilgiler var",
+    "missingContent": "Ders içeriği girilmedi",
+    "cancelled": "Bu ders iptal edildi.",
+    "open": "Dersi aç",
+    "noCourseToday": "Bugün dersiniz yok.",
+    "noStudents": "Bu sınıfta öğrenci yok.",
+    "retry": "Tekrar dene",
+    "saved": "Kaydedildi",
+    "loadError": "Yükleme başarısız. Tekrar deneyin.",
+    "saveError": "Kaydetme başarısız. Tekrar deneyin.",
+    "searchStudent": "Öğrenci ara",
+    "collectiveHint": "Toplu ders: gelen öğrencileri işaretleyin. İşaretlenmeyen öğrenci devamsız sayılmaz.",
+    "shown": "{total} öğrenciden {count} tanesi gösteriliyor"
+  },
+  "registrations": {
+    "title": "Onaylanacak kayıtlar",
+    "description": "Her çocuk için bir sınıf seçin, sonra onaylayın.",
+    "empty": "Bekleyen kayıt yok.",
+    "approve": "Kaydı onayla",
+    "reject": "Reddet",
+    "reason": "Ret nedeni",
+    "confirmReject": "Reddi onayla",
+    "age": "{age} yaş",
+    "outsideAgeRange": "Dikkat: bu sınıf {min}-{max} yaş içindir.",
+    "pending": "Onay bekleyen çocuklar: {count}"
+  },
+  "privacy": {
+    "title": "Gizlilik politikası",
+    "updated": "{date} tarihli sürüm",
+    "incomplete": "Geçici sürüm: dernek bilgileri henüz tamamlanmadı.",
+    "missing": "Tamamlanacak",
+    "intro": "Bu sayfa, dersleri yönetmek için hangi verileri neden kullandığımızı ve haklarınızı açıklar.",
+    "who": "Verilerinizden kim sorumlu",
+    "details": {
+      "name": "Dernek:",
+      "address": "Adres:",
+      "representative": "Sorumlu kişi:",
+      "contact": "Verileriniz için iletişim:",
+      "host": "Barındırma sağlayıcısı:"
+    },
+    "data": {
+      "title": "Kullanılan veriler",
+      "items": [
+        "Veliler: ad, soyad, e-posta, telefon, dil ve tercihler.",
+        "Çocuklar: ad, soyad, e-posta, cinsiyet, doğum tarihi, sınıf, devam durumu, geç kalmalar, ilerleme ve ödevler.",
+        "Öğretmenler ve yöneticiler: ad, soyad, e-posta, telefon ve verilen dersler.",
+        "Aidatlar: tutarlar, tarihler ve ödeme durumu. Banka kartı bilgisi kaydedilmez.",
+        "Din dersine kayıt, dini bir inancı ortaya çıkarabilir. Bu hassas bir veridir ve özel olarak korunur."
+      ]
+    },
+    "purposes": {
+      "title": "Neden kullanıyoruz",
+      "items": [
+        "Kayıtları, sınıfları ve ders programını yönetmek için.",
+        "Her öğrencinin devam durumunu, geç kalmalarını ve ilerlemesini izlemek için.",
+        "Velileri bilgilendirmek için, örneğin birkaç devamsızlıktan sonra.",
+        "Aidatları izlemek ve derneğin istatistiklerini hazırlamak için.",
+        "Verileriniz satılmaz ve reklam için kullanılmaz."
+      ]
+    },
+    "basis": {
+      "title": "Onayınız",
+      "items": [
+        "Veli veya yasal temsilci, dini bir inancı ortaya çıkarabilecek veriler dahil, kendi verileri ve çocuklarının verileri için onay verir.",
+        "Bu onayı istediğiniz zaman geri çekebilirsiniz. Bu durumda dernek, kaydı uygulamada yönetemez."
+      ]
+    },
+    "access": {
+      "title": "Kimler görebilir",
+      "items": [
+        "Dernek yöneticileri: kayıtları, dersleri ve aidatları yönetmek için.",
+        "Öğretmenler, yalnızca kendi öğrencileri için: devam durumu, ilerleme ve velilerin iletişim bilgileri. Aidatları görmezler.",
+        "Veliler yalnızca kendi çocuklarının, öğrenciler yalnızca kendi verilerini görür.",
+        "Verileri dernek adına saklayan barındırma sağlayıcısı."
+      ]
+    },
+    "retention": {
+      "title": "Ne kadar süre saklanır",
+      "items": [
+        "İçinde bulunulan okul yılı boyunca, ardından 3 yıl arşivde. Kanun daha uzun süre saklamayı gerektirmedikçe veriler daha sonra silinir.",
+        "Ödemeler muhasebe belgesidir: hesap silinse bile çocuğun ve ödeyen kişinin adıyla 10 yıl saklanır.",
+        "Yedekler 30 gün saklanır."
+      ]
+    },
+    "rights": {
+      "title": "Haklarınız",
+      "items": [
+        "Kendi verilerinizi ve çocuklarınızın verilerini görebilir, düzeltebilir, sildirebilir, bir kopyasını alabilir veya kullanımının sınırlandırılmasını isteyebilirsiniz.",
+        "Çocuğunuzun sayfasından hesabının silinmesini isteyebilirsiniz. 30 gün içinde yapılır: kimliği silinir ve yoklamaları yalnızca isimsiz istatistiklerde kalır. Ödemeleri, muhasebenin saklaması gerektiği için onun ve ödeyen kişinin adını korur. Silinen veriler en geç 30 gün sonra yedeklerden de kalkar.",
+        "Bu sayfanın başındaki iletişim adresine yazın. 30 gün içinde yanıt verilir.",
+        "Yanıt sizi tatmin etmezse Fransız veri koruma kurumuna (CNIL) başvurabilirsiniz: www.cnil.fr."
+      ]
+    },
+    "security": {
+      "title": "Güvenlik ve çerezler",
+      "items": [
+        "Şifreler hiçbir zaman okunabilir biçimde kaydedilmez ve herkes yalnızca kendisini ilgilendiren verilere erişir.",
+        "Saldırı girişimlerini engellemek için, girişte kullanılan internet adresi kısa bir süre kodlanmış biçimde saklanır.",
+        "Yalnızca gerekli çerezler kullanılır: oturumunuzu ve dilinizi korumak için. Hiçbir çerez sizi izlemek için kullanılmaz."
+      ]
+    }
+  },
+  "substitution": {
+    "title": "Vekâlet",
+    "mine": "Vekâletlerim",
+    "date": "Gün",
+    "teacher": "Vekil öğretmen",
+    "choose": "Bir öğretmen seçin",
+    "busy": "dolu",
+    "assign": "Ata",
+    "remove": "Vekili kaldır",
+    "saved": "Vekâlet kaydedildi.",
+    "error": "Kayıt başarısız oldu. Tekrar deneyin.",
+    "cancelled": "Bu ders iptal edildi.",
+    "replacing": "{name} yerine derse giriyorsunuz",
+    "substitutedBy": "Yerine giren: {name}",
+    "history": "{substitute}, bu derste {teacher} yerine giriyor.",
+    "teacherBusy": "Bu öğretmenin o saatte zaten dersi var."
+  },
+  "checkIn": {
+    "title": "Gelişiniz",
+    "teacherTitle": "Öğretmenin gelişi",
+    "badge": "Gelişimi kaydet",
+    "arrivedAt": "Geliş saati: {time}",
+    "onTime": "zamanında",
+    "late": "{minutes} dk gecikme",
+    "missing": "Bu ders için giriş kaydı yok. Yönetim geliş saatini girebilir.",
+    "correct": "Saati düzelt",
+    "error": "Giriş kaydedilemedi. Tekrar deneyin."
+  },
+  "errors": {
+    "loadFailed": "Yükleme başarısız oldu.",
+    "saveFailed": "Kayıt başarısız oldu. Girdiğiniz bilgiler korundu: tekrar deneyin.",
+    "invalid": "Bazı bilgiler hatalı. Formu kontrol edin.",
+    "forbidden": "Bu işlemi yapma yetkiniz yok.",
+    "conflict": "Bu arada veriler değişti. Sayfayı yeniden yükleyin.",
+    "offline": "İnternet bağlantısı yok. Birazdan tekrar deneyin.",
+    "retry": "Tekrar dene",
+    "saved": "Kaydedildi",
+    "yearClosed": "Bu öğretim yılı kapatıldı: verileri artık değiştirilemez.",
+    "roomTaken": "Salon dolu: {room}, {start}-{end} arası \"{course}\" dersine ayrılmış.",
+    "teacherBusy": "Öğretmen meşgul: {teacher}, {start}-{end} arası \"{course}\" dersini veriyor.",
+    "lastAdmin": "En az bir yönetici kalmalıdır.",
+    "nameTaken": "Bu ad zaten kullanılıyor.",
+    "inUse": "Mümkün değil: hâlâ kullanılıyor ({list}).",
+    "usedBy": {
+      "courses": "{count, plural, other {# ders}}",
+      "students": "{count, plural, other {# öğrenci}}",
+      "classes": "{count, plural, other {# sınıf}}",
+      "decisions": "{count, plural, other {# karar}}"
+    }
+  },
+  "closures": {
+    "title": "Kapalı günler",
+    "hint": "Tatiller, resmî tatiller ve ders olmayan diğer günler. Bu günlere planlanan dersler kaldırılır.",
+    "name": "Ad",
+    "start": "Başlangıç",
+    "end": "Bitiş (dahil)",
+    "add": "Kapalı gün ekle",
+    "remove": "{name} sil",
+    "kept": "Önceden hazırlanmış {count} ders (vekil, içerik…) korundu: gerekirse «Dersler» bölümünden iptal edin."
+  },
+  "erasure": {
+    "title": "Silme talepleri",
+    "hint": "30 gün içinde işlenmeli. Silme kalıcıdır: kimlik, e-posta, şifre, doğum tarihi ve bildirimler silinir. Yoklamalar istatistik için isimsiz kalır; ödemeler muhasebe belgesi olarak notlarını, çocuğun ve ödeyen kişinin adını korur.",
+    "requestedBy": "{parent} tarafından {date} tarihinde istendi",
+    "dueOn": "{date} tarihinden önce işlenmeli ({count} gün)",
+    "overdue": "Gecikmiş: son tarih {date} idi",
+    "erase": "Kalıcı olarak sil",
+    "confirmTitle": "{name} silinsin mi?",
+    "confirmHint": "Bu işlem geri alınamaz. Hesap artık kullanılamaz ve çocuk artık bulunamaz.",
+    "confirmCheck": "Kalıcı silmeyi onaylıyorum",
+    "confirmErase": "Sil",
+    "ask": "Bu çocuğun hesabının silinmesini iste",
+    "askTitle": "Hesap silinsin mi?",
+    "askHint": "Dernek hesabı 30 gün içinde siler. Yoklamalar istatistiklerde isimsiz kalır. Ödemeler muhasebe belgesidir ve çocuğun ve ödeyen kişinin adını korur. Bu talep çevrimiçi iptal edilemez.",
+    "confirmAsk": "Talebi gönder",
+    "requested": "Silme talebi {date} tarihinde gönderildi. En geç {due} tarihinde işlenecek.",
+    "pending": "İşlenecek {count} silme talebi, ilk son tarih {days} gün içinde."
+  },
+  "jobs": {
+    "title": "Otomatik görevler",
+    "hint": "Sunucu tarafından her gün çalıştırılır: temizlik ve hatırlatmalar.",
+    "notRunning": "Otomatik görevler 2 günden uzun süredir çalışmıyor. Zamanlamalarını kontrol edin (DEPLOYMENT.md).",
+    "lastSuccess": "Son başarılı çalışma: {date}",
+    "never": "Hiç çalışmadı",
+    "failed": "son deneme hatalı",
+    "names": {
+      "rate-limits": "Giriş engellerinin temizlenmesi",
+      "erasure-deadlines": "Silme talebi hatırlatmaları",
+      "decision-reviews": "Karar gözden geçirme hatırlatmaları",
+      "course-reminders": "Ders hatırlatmaları",
+      "archive-retention": "3 yıl sonra arşivlerin anonimleştirilmesi",
+      "unpaid-fees": "2 aylık ödenmemiş aidat uyarısı",
+      "email-retries": "Başarısız e-postaların yeniden denenmesi"
+    }
+  },
+  "roles": {
+    "ADMIN": "Yönetici",
+    "TEACHER": "Öğretmen",
+    "PARENT": "Veli",
+    "STUDENT": "Öğrenci"
+  },
+  "admins": {
+    "title": "Yöneticiler",
+    "hint": "Bir öğretmene veya veliye yönetici yetkisi verilebilir. Kendi alanını korur ve menüden yönetici alanına geçer.",
+    "alsoAdmin": "{role} ve yönetici",
+    "revoke": "Yetkiyi kaldır",
+    "grant": "Yetki ver",
+    "grantTo": "Yönetici yetkisi verilecek kişi",
+    "choose": "Bir kişi seçin",
+    "history": "Geçmiş",
+    "granted": "{date}: {by}, {user} kişisine yetki verdi",
+    "revoked": "{date}: {by}, {user} kişisinin yetkisini kaldırdı",
+    "confirmGrant": "{name} kişisine yönetici yetkisi verilsin mi?",
+    "confirmGrantHint": "Bu kişi tüm verileri görebilecek ve değiştirebilecek: öğrenciler, aileler, ödemeler, toplantılar.",
+    "confirmRevoke": "{name} kişisinin yönetici yetkisi kaldırılsın mı?",
+    "confirmRevokeHint": "Bu hemen geçerli olur. Kişi kendi alanını korur.",
+    "switchToAdmin": "Yönetici alanına geç",
+    "switchToOwn": "Kendi alanıma dön"
+  },
+  "reEnrollment": {
+    "title": "Yeniden kayıt {year}",
+    "officeHint": "Eylül ayında ailelere her çocuğun devam edip etmediğini sorun. Onaylanan çocuk bir sınıfa yerleştirilir; yeniden kaydı yapılmayan çocuk sınıfından çıkar, hesabı korunur.",
+    "open": "Yeniden kaydı aç",
+    "openConfirm": "{year} yeniden kaydı açılsın mı?",
+    "openHint": "Her aile bir bildirim alır ve her çocuğu için yanıt verir. Tekrar yapmak, sonradan kaydolan çocukları ekler.",
+    "addNew": "Sonradan kaydolan çocukları ekle",
+    "summary": "Yanıtlar",
+    "status": {
+      "CONFIRMED": "Yerleştirilecek",
+      "APPROVED": "Yeniden kayıtlı",
+      "PENDING": "Yanıt yok",
+      "DECLINED": "Kaydı yenilenmedi",
+      "NO_ANSWER": "Yanıtsız kapatıldı"
+    },
+    "toPlace": "Onaylananlar, sınıfa yerleştirilecek",
+    "classFor": "{name} sınıfı",
+    "chooseClass": "Bir sınıf seçin",
+    "place": "Onayla",
+    "allAnswers": "Tüm yanıtlar",
+    "close": "Kampanyayı kapat",
+    "closeConfirm": "Yeniden kayıt kapatılsın mı?",
+    "closeHint": "{count, plural, other {Yanıt vermeyen # çocuk sınıfından çıkar.}} Hesaplar korunur ve veli hâlâ yanıt verebilir.",
+    "familyHint": "Her çocuk için bu yıl devam edip etmediğini belirtin. Okul onaylayana kadar fikrinizi değiştirebilirsiniz.",
+    "familyStatus": {
+      "PENDING": "Yanıtınız bekleniyor",
+      "NO_ANSWER": "Yanıtınız bekleniyor",
+      "CONFIRMED": "Onaylandı, okul bekleniyor",
+      "DECLINED": "Kaydı yenilenmedi",
+      "APPROVED": "Yeniden kayıtlı"
+    },
+    "placedIn": "{className} sınıfına yeniden kayıtlı",
+    "confirm": "Yeniden kaydet",
+    "decline": "Kaydı yenileme",
+    "checkDetails": "Bilgilerini kontrol et"
+  },
+  "courseGoal": {
+    "attended": "{count, plural, =0 {Katılınan ders yok} other {# ders katılındı}}",
+    "remaining": "{count, plural, other {Ödüle # ders kaldı}}",
+    "reached": "Hedefe ulaşıldı",
+    "progressLabel": "{goal} dersten {attended}",
+    "congratulations": "Tebrikler, bu yıl {goal} derse katıldın! Ödülü okul verecek.",
+    "rewardGiven": "Tebrikler! Ödül {date} tarihinde verildi.",
+    "officeTitle": "70 ders ödülleri",
+    "officeSummary": "{count, plural, =0 {Tüm ödüller verildi.} other {# öğrenci {goal} derse ulaştı ve ödülünü bekliyor.}}",
+    "givenOn": "{date} tarihinde verildi",
+    "markGiven": "Verildi olarak işaretle",
+    "undo": "Geri al",
+    "undoTitle": "Ödül geri alınsın mı?",
+    "undoText": "{name} adlı öğrencinin ödülü yeniden verilecekler arasına alınacak.",
+    "classCoursesOnly": "Yalnızca sınıf dersleri sayılır, toplu dersler sayılmaz."
+  },
+  "email": {
+    "open": "Uygulamayı aç",
+    "seeApp": "Ayrıntıları görmek için uygulamayı açın.",
+    "footer": "Hesabınızda e-posta bildirimleri açık olduğu için bu e-postayı alıyorsunuz. Durdurmak için: Ayarlar > Bildirimler.",
+    "testTitle": "Test e-postası",
+    "testBody": "Bu mesajı okuyorsanız uygulamanın e-postaları çalışıyor."
+  },
+  "emailSettings": {
+    "title": "E-postalar",
+    "modeTest": "Test modu: hiçbir e-posta gönderilmez. Barındırıcı Brevo'yu EMAIL_PROVIDER ile açar (DEPLOYMENT.md'ye bakın).",
+    "modeBrevo": "{from} adresinden Brevo ile gönderilir.",
+    "notConfigured": "Brevo seçildi ancak anahtar veya gönderen adresi eksik.",
+    "week": "Son 7 gün: {sent} gönderildi, {pending} bekliyor, {failed} başarısız.",
+    "lastError": "Son hata ({date}): {error}",
+    "send": "Bana test e-postası gönder",
+    "sent": "Test e-postası {email} adresine gönderildi. İstenmeyen klasörünü kontrol edin.",
+    "sentTest": "Test modu: e-posta hazırlandı ama gönderilmedi.",
+    "failed": "Gönderim başarısız: {error}"
+  },
+  "install": {
+    "title": "Uygulamayı yükle",
+    "hint": "Uygulamayı telefonunuzun ana ekranına ekleyin: bir uygulama gibi tam ekran açılır.",
+    "installed": "Uygulama bu cihazda yüklü.",
+    "button": "Yükle",
+    "banner": "Tek dokunuşla açmak için uygulamayı telefonunuza yükleyin.",
+    "howTo": "Nasıl yapılır?",
+    "later": "Daha sonra",
+    "ios": {
+      "title": "iPhone'da (Safari)",
+      "step1": "Bu siteyi Safari'de açın.",
+      "step2": "Paylaş düğmesine dokunun (yukarı oklu kare).",
+      "step3": "« Ana Ekrana Ekle »yi, ardından « Ekle »yi seçin."
+    },
+    "android": {
+      "title": "Android'de (Chrome)",
+      "step1": "Bu siteyi Chrome'da açın.",
+      "step2": "Menüye dokunun (sağ üstteki üç nokta).",
+      "step3": "« Uygulamayı yükle » veya « Ana ekrana ekle »yi seçin."
+    }
+  },
+  "passwordReset": {
+    "forgotTitle": "Şifremi unuttum",
+    "forgotHint": "Hesabınızın e-posta adresini girin: yeni bir şifre seçmeniz için bir bağlantı alacaksınız.",
+    "forgotSend": "Bağlantıyı gönder",
+    "forgotSent": "Bu adresle bir hesap varsa bir e-posta gönderildi. İstenmeyen klasörüne de bakın. Bağlantı 1 saat geçerlidir.",
+    "backToLogin": "Girişe dön",
+    "resetTitle": "Yeni şifre",
+    "newPassword": "Yeni şifre",
+    "resetSave": "Şifreyi kaydet",
+    "resetInvalid": "Bu bağlantı artık geçerli değil: zaten kullanıldı veya bir saatten eski.",
+    "askAgain": "Yeni bağlantı iste",
+    "resetDone": "Şifre değiştirildi. Yeni şifreyle giriş yapın.",
+    "changedDone": "Şifre değiştirildi. Yeni şifreyle tekrar giriş yapın.",
+    "changeTitle": "Şifre",
+    "changeHint": "Değişiklikten sonra tüm cihazlarınızda yeniden giriş yapmanız gerekecek.",
+    "currentPassword": "Mevcut şifre",
+    "changeSave": "Şifreyi değiştir",
+    "wrongPassword": "Mevcut şifre yanlış.",
+    "childTitle": "{name} şifresi",
+    "childHint": "Çocuğunuz için yeni bir şifre seçin. Bir sonraki girişinden itibaren geçerli olur.",
+    "childSaved": "{name} için yeni şifre kaydedildi.",
+    "emailTitle": "Yeni bir şifre seçin",
+    "emailBody": "Hesabınızın şifresini değiştirmek istediniz. Bu bağlantı 1 saat geçerlidir ve bir kez kullanılabilir.",
+    "emailIgnore": "Bu isteği siz yapmadıysanız bu e-postayı dikkate almayın: şifreniz değişmez.",
+    "emailAction": "Yeni bir şifre seçin"
+  },
+  "boardMembers": {
+    "title": "Yönetim kurulu üyeleri",
+    "hint": "Toplantılarda yoklaması alınan kişiler. Bir toplantı, kendi tarihinde görevde olan üyeleri gösterir.",
+    "add": "Üye ekle",
+    "edit": "Üyeyi düzenle",
+    "empty": "Henüz üye yok. Katılımlarını işaretlemek için yönetim kurulu üyelerini ekleyin.",
+    "firstName": "Ad",
+    "lastName": "Soyad",
+    "position": "Görev",
+    "positionHint": "Başkan, sayman…",
+    "startDate": "Görev başlangıcı",
+    "endDate": "Görev bitişi",
+    "endDateHint": "Kişi görevdeyken boş bırakın.",
+    "account": "Bağlı hesap",
+    "noAccount": "Hesap yok",
+    "accountHint": "İsteğe bağlı: kişinin hesaba ihtiyacı yok.",
+    "since": "{date} tarihinden beri",
+    "between": "{start} – {end}",
+    "presence": "Bu yıl {meetings} toplantının {present} tanesine katıldı",
+    "presenceRate": "%{rate}",
+    "noMeetingYet": "Bu yıl henüz toplantı yok",
+    "former": "Eski üyeler ({count})",
+    "delete": "Sil",
+    "deleteConfirm": "{name} listeden silinsin mi? Yalnızca bir yazım hatası için.",
+    "inUse": "{name} bir toplantıda zaten işaretlendi: bunun yerine görev bitiş tarihini girin.",
+    "endBeforeStart": "Görev bitişi başlangıçtan sonra olmalıdır.",
+    "noMembers": "Bu tarihte görevde üye yok. Onları “Yönetim kurulu üyeleri” bölümünden ekleyin.",
+    "endedOn": "Görev {date} tarihinde sona erdi"
+  },
+  "appraisal": {
+    "title": "Genel değerlendirme",
+    "current": "Mevcut seviye",
+    "none": "Henüz değerlendirme yok.",
+    "givenBy": "{date}, {name}",
+    "givenOn": "{date}",
+    "level": "Seviye",
+    "comment": "Yorum (isteğe bağlı)",
+    "save": "Değerlendirmeyi kaydet",
+    "saved": "Değerlendirme kaydedildi.",
+    "history": "Önceki değerlendirmeler ({count})"
+  },
+  "push": {
+    "title": "Okuldan yeni mesaj",
+    "body": "Okumak için uygulamayı açın.",
+    "testTitle": "Bildirimler açık",
+    "testBody": "Okulun mesajlarını bu cihazda alacaksınız.",
+    "explain": "Uygulama kapalıyken bile okulun mesajlarını alın: iptal edilen ders, yedek öğretmen, ders öncesi hatırlatma. Telefonunuz izninizi isteyecek.",
+    "enable": "Bu cihazda aç",
+    "enabled": "Bu cihazda açık.",
+    "disable": "Bu cihazda kapat",
+    "sendTest": "Deneme gönder",
+    "testSent": "Deneme gönderildi: birkaç saniye içinde gelir.",
+    "otherDevices": "{count, plural, other {# başka cihazda da açık.}}",
+    "blocked": "Bu site için bildirimler engellenmiş. Tarayıcı ayarlarından izin verin, sonra tekrar deneyin.",
+    "iosInstallFirst": "iPhone'da önce uygulamayı ana ekrana ekleyin, sonra bildirimleri açmak için onu açın.",
+    "howToInstall": "Nasıl kurulur?",
+    "unsupported": "Bu tarayıcı bildirim alamaz.",
+    "failed": "Açma başarısız oldu. Tekrar deneyin.",
+    "switchedOff": "Anlık bildirimler tercihlerinizde kapalı: hiçbir şey gönderilmeyecek."
   }
 }

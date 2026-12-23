@@ -3,8 +3,10 @@
 import { useCallback, useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
 import { Link } from "@/i18n/routing";
-import { ArrowRight, ClipboardCheck, TrendingUp } from "lucide-react";
+import { ArrowRight, ClipboardCheck, Plus, TrendingUp } from "lucide-react";
+import { ChildFormDialog } from "@/components/dashboard/child-form-dialog";
 import { PageHeader } from "@/components/dashboard/page-header";
+import { ReEnrollmentFamily } from "@/components/dashboard/re-enrollment";
 import { PageLoading } from "@/components/dashboard/page-loading";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -15,11 +17,10 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
-import { Progress } from "@/components/ui/progress";
+import { CourseGoal } from "@/components/dashboard/course-goal";
 import {
   apiFetch,
   COURSE_GOAL,
-  countCoursesAttended,
   formatPerson,
 } from "@/lib/dashboard-helpers";
 
@@ -27,8 +28,10 @@ type Student = {
   id: string;
   firstName: string;
   lastName: string;
+  registrationStatus: string;
   class: { name: string } | null;
-  attendances?: Array<{ status: string }>;
+  coursesAttended: number;
+  rewardGivenAt: string | null;
 };
 
 export default function ChildrenPage() {
@@ -38,11 +41,14 @@ export default function ChildrenPage() {
 
   const [children, setChildren] = useState<Student[]>([]);
   const [loading, setLoading] = useState(true);
+  const [adding, setAdding] = useState(false);
+  const pending = children.filter((c) => c.registrationStatus === "PENDING");
+  const enrolled = children.filter((c) => c.registrationStatus !== "PENDING");
 
   const load = useCallback(async () => {
     setLoading(true);
     try {
-      const data = await apiFetch<Student[]>("/api/students");
+      const data = await apiFetch<Student[]>("/api/students?withPending=1");
       setChildren(data);
     } finally {
       setLoading(false);
@@ -57,9 +63,36 @@ export default function ChildrenPage() {
 
   return (
     <div className="space-y-6">
-      <PageHeader title={t("myChildren")} />
+      <PageHeader
+        title={t("myChildren")}
+        actions={
+          <Button onClick={() => setAdding(true)}>
+            <Plus className="me-2 h-4 w-4" />
+            {t("addChild")}
+          </Button>
+        }
+      />
+      <ChildFormDialog open={adding} onOpenChange={setAdding} onSaved={load} />
 
-      {children.length === 0 ? (
+      <ReEnrollmentFamily />
+
+      {pending.length > 0 && (
+        <Card className="border-amber-300 bg-amber-50/50">
+          <CardHeader>
+            <CardTitle className="text-base">{t("pendingTitle")}</CardTitle>
+            <CardDescription>{t("pendingHint")}</CardDescription>
+          </CardHeader>
+          <CardContent>
+            <ul className="space-y-1 text-sm">
+              {pending.map((c) => (
+                <li key={c.id}>{formatPerson(c.firstName, c.lastName)}</li>
+              ))}
+            </ul>
+          </CardContent>
+        </Card>
+      )}
+
+      {enrolled.length === 0 ? (
         <Card>
           <CardContent className="py-12 text-center text-muted-foreground">
             {tCommon("noResults")}
@@ -67,9 +100,7 @@ export default function ChildrenPage() {
         </Card>
       ) : (
         <div className="grid gap-4 md:grid-cols-2">
-          {children.map((child) => {
-            const attended = countCoursesAttended(child.attendances);
-
+          {enrolled.map((child) => {
             return (
               <Card key={child.id} className="overflow-hidden">
                 <CardHeader>
@@ -83,12 +114,12 @@ export default function ChildrenPage() {
                       </CardDescription>
                     </div>
                     <Badge variant="outline">
-                      {attended}/{COURSE_GOAL}
+                      {Math.min(child.coursesAttended, COURSE_GOAL)}/{COURSE_GOAL}
                     </Badge>
                   </div>
                 </CardHeader>
                 <CardContent className="space-y-4">
-                  <Progress value={(attended / COURSE_GOAL) * 100} />
+                  <CourseGoal attended={child.coursesAttended} rewardGivenAt={child.rewardGivenAt} />
 
                   <div className="grid grid-cols-2 gap-2">
                     <Button asChild variant="outline" size="sm" className="justify-start">

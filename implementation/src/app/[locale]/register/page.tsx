@@ -1,9 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import { signIn } from "next-auth/react";
 import { useTranslations } from "next-intl";
-import { Link, useRouter } from "@/i18n/routing";
+import { Link } from "@/i18n/routing";
 import {
   GraduationCap,
   Loader2,
@@ -32,7 +31,6 @@ import {
 } from "@/components/ui/select";
 import { Separator } from "@/components/ui/separator";
 import { LanguageSwitcher } from "@/components/layout/language-switcher";
-import { useToast } from "@/components/ui/use-toast";
 import { PasswordInput, isPasswordValid } from "@/components/ui/password-input";
 
 type ChildForm = {
@@ -62,8 +60,6 @@ export default function RegisterPage() {
   const tStudents = useTranslations("students");
   const tParent = useTranslations("parent");
   const tCommon = useTranslations("common");
-  const router = useRouter();
-  const { toast } = useToast();
 
   const [firstName, setFirstName] = useState("");
   const [lastName, setLastName] = useState("");
@@ -75,6 +71,7 @@ export default function RegisterPage() {
   const [children, setChildren] = useState<ChildForm[]>([createEmptyChild()]);
   const [error, setError] = useState("");
   const [isLoading, setIsLoading] = useState(false);
+  const [submitted, setSubmitted] = useState(false);
 
   function addChild() {
     setChildren((prev) => [...prev, createEmptyChild()]);
@@ -113,87 +110,49 @@ export default function RegisterPage() {
       return;
     }
 
+    const weakChild = children.find((c) => !isPasswordValid(c.password));
+    if (weakChild) {
+      setError(`${weakChild.firstName}: ${t("passwordTooWeak")}`);
+      return;
+    }
+    if (children.some((c) => !c.gender)) {
+      setError(`${tStudents("gender")}: ${t("fieldRequired")}`);
+      return;
+    }
+
     setIsLoading(true);
 
     try {
-      const registerResponse = await fetch("/api/auth/register", {
+      const response = await fetch("/api/auth/register", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          firstName,
-          lastName,
-          email,
-          password,
-          phone,
-          gdprConsent: true,
-        }),
-      });
-
-      if (!registerResponse.ok) {
-        const data = await registerResponse.json().catch(() => ({}));
-        throw new Error(data.error || t("registerError"));
-      }
-
-      const signInResult = await signIn("credentials", {
-        email,
-        password,
-        redirect: false,
-      });
-
-      if (signInResult?.error) {
-        throw new Error(t("registerError"));
-      }
-
-      const filledChildren = children.filter(
-        (child) =>
-          child.firstName ||
-          child.lastName ||
-          child.email ||
-          child.password ||
-          child.birthDate
-      );
-
-      for (const child of filledChildren) {
-        if (
-          !child.firstName ||
-          !child.lastName ||
-          !child.email ||
-          !child.password ||
-          !child.gender ||
-          !child.birthDate
-        ) {
-          throw new Error(t("registerError"));
-        }
-
-        if (!isPasswordValid(child.password)) {
-          throw new Error(`${child.firstName}: ${t("passwordTooWeak")}`);
-        }
-
-        const studentResponse = await fetch("/api/students", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
+          parent: { firstName, lastName, email, password, phone, gdprConsent },
+          children: children.map((child) => ({
             firstName: child.firstName,
             lastName: child.lastName,
             email: child.email,
             password: child.password,
             gender: child.gender,
             birthDate: child.birthDate,
-          }),
-        });
-
-        if (!studentResponse.ok) {
-          const data = await studentResponse.json().catch(() => ({}));
-          throw new Error(data.error || t("registerError"));
-        }
-      }
-
-      toast({
-        title: t("registerSuccess"),
+          })),
+        }),
       });
 
-      router.push("/dashboard");
-      router.refresh();
+      if (!response.ok) {
+        const data = await response.json().catch(() => ({}));
+        if (data.code === "email_taken") {
+          throw new Error(
+            t("emailTaken", { emails: (data.emails ?? []).join(", ") })
+          );
+        }
+        throw new Error(
+          data.code === "rate_limited" ? t("rateLimited") : t("registerError")
+        );
+      }
+
+      setSubmitted(true);
+      window.scrollTo(0, 0);
     } catch (err) {
       setError(err instanceof Error ? err.message : t("registerError"));
     } finally {
@@ -224,6 +183,15 @@ export default function RegisterPage() {
             </div>
           </CardHeader>
 
+          {submitted ? (
+            <CardContent className="space-y-4 text-center">
+              <h2 className="text-xl font-semibold">{t("pendingTitle")}</h2>
+              <p role="status">{t("registrationPending")}</p>
+              <Button asChild variant="outline">
+                <Link href="/login">{t("login")}</Link>
+              </Button>
+            </CardContent>
+          ) : (
           <form onSubmit={handleSubmit}>
             <CardContent className="space-y-8">
               {error && (
@@ -328,6 +296,7 @@ export default function RegisterPage() {
                     {t("gdprConsent")}{" "}
                     <Link
                       href="/privacy"
+                      target="_blank"
                       className="font-medium text-primary underline-offset-4 hover:underline"
                     >
                       {t("privacyPolicy")}
@@ -382,6 +351,8 @@ export default function RegisterPage() {
                         <div className="space-y-2">
                           <Label>{t("firstName")}</Label>
                           <Input
+                            required
+                            aria-label={t("firstName")}
                             value={child.firstName}
                             onChange={(e) =>
                               updateChild(child.id, "firstName", e.target.value)
@@ -392,6 +363,8 @@ export default function RegisterPage() {
                         <div className="space-y-2">
                           <Label>{t("lastName")}</Label>
                           <Input
+                            required
+                            aria-label={t("lastName")}
                             value={child.lastName}
                             onChange={(e) =>
                               updateChild(child.id, "lastName", e.target.value)
@@ -403,6 +376,8 @@ export default function RegisterPage() {
                           <Label>{t("email")}</Label>
                           <Input
                             type="email"
+                            required
+                            aria-label={t("email")}
                             value={child.email}
                             onChange={(e) =>
                               updateChild(child.id, "email", e.target.value)
@@ -413,6 +388,7 @@ export default function RegisterPage() {
                         <div className="space-y-2">
                           <Label>{t("password")}</Label>
                           <PasswordInput
+                            required
                             value={child.password}
                             onChange={(v) => updateChild(child.id, "password", v)}
                             disabled={isLoading}
@@ -440,6 +416,8 @@ export default function RegisterPage() {
                           <Label>{tStudents("birthDate")}</Label>
                           <Input
                             type="date"
+                            required
+                            aria-label={tStudents("birthDate")}
                             value={child.birthDate}
                             onChange={(e) =>
                               updateChild(child.id, "birthDate", e.target.value)
@@ -477,6 +455,7 @@ export default function RegisterPage() {
               </p>
             </CardFooter>
           </form>
+          )}
         </Card>
       </div>
     </div>

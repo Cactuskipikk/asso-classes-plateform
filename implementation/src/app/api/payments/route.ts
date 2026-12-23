@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
+import { viewedYear } from "@/lib/school-year";
 import {
   badRequest,
   forbidden,
@@ -9,7 +10,14 @@ import {
   serverError,
   unauthorized,
 } from "@/lib/api-utils";
+import { paymentValues } from "@/lib/payments";
 import { paymentSchema } from "@/lib/validations";
+
+/** An erased child's payment shows the name frozen at erasure. */
+function withFrozenName<T extends { studentName: string | null; student: object }>(payment: T) {
+  if (!payment.studentName) return payment;
+  return { ...payment, student: { ...payment.student, firstName: payment.studentName, lastName: "" } };
+}
 
 export async function GET(request: NextRequest) {
   try {
@@ -18,13 +26,12 @@ export async function GET(request: NextRequest) {
 
     const { searchParams } = new URL(request.url);
     const studentId = searchParams.get("studentId");
-    const schoolYearId = searchParams.get("schoolYearId");
     const type = searchParams.get("type");
 
     const where: Record<string, unknown> = {};
 
     if (studentId) where.studentId = studentId;
-    if (schoolYearId) where.schoolYearId = schoolYearId;
+    where.schoolYear = viewedYear(session.user, searchParams);
     if (type) where.type = type;
 
     if (session.user.role === "PARENT") {
@@ -53,7 +60,7 @@ export async function GET(request: NextRequest) {
       orderBy: { date: "desc" },
     });
 
-    return NextResponse.json(payments);
+    return NextResponse.json(payments.map(withFrozenName));
   } catch (error) {
     return serverError(error);
   }
@@ -84,11 +91,13 @@ export async function POST(request: NextRequest) {
       return badRequest("Student not found");
     }
 
+    const values = await paymentValues(data, schoolYearId);
+    if (!values) return badRequest("Amount must be greater than zero");
+
     const payment = await prisma.payment.create({
       data: {
         studentId: data.studentId,
-        amount: data.amount,
-        type: data.type,
+        ...values,
         date: data.date,
         notes: data.notes,
         schoolYearId,

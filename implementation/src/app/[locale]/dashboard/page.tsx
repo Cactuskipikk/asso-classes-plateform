@@ -1,10 +1,9 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { useSession } from "next-auth/react";
 import { useTranslations } from "next-intl";
 import { Link } from "@/i18n/routing";
-import { format } from "date-fns";
 import {
   AlertTriangle,
   BookOpen,
@@ -25,9 +24,13 @@ import {
   XAxis,
   YAxis,
 } from "recharts";
+import { ChildFollowUp, useDayFormat } from "@/components/dashboard/child-follow-up";
+import { CourseGoal, CourseRewardsCard } from "@/components/dashboard/course-goal";
+import { daysLeft } from "@/components/dashboard/erasure-requests";
 import { PageHeader } from "@/components/dashboard/page-header";
 import { PageLoading } from "@/components/dashboard/page-loading";
 import { StatCard } from "@/components/dashboard/stat-card";
+import { TodayCard, type TodayFigures } from "@/components/dashboard/today-card";
 import { AttendanceBadge } from "@/components/dashboard/attendance-badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -42,15 +45,31 @@ import { Badge } from "@/components/ui/badge";
 import {
   apiFetch,
   COURSE_GOAL,
-  countCoursesAttended,
+  courseGoalState,
   DAY_KEYS,
   formatPerson,
   getTodayDayOfWeek,
-  getWeekStart,
-  getWeekEnd,
 } from "@/lib/dashboard-helpers";
+import { useCourseName } from "@/components/dashboard/course-name";
+import { useDates } from "@/components/dashboard/use-dates";
+
+type NextSession = {
+  id: string;
+  day: string;
+  startTime: string;
+  endTime: string;
+  room: string;
+  className: string | null;
+  homework: string | null;
+};
 
 type DashboardData = {
+  nextSession?: NextSession | null;
+  today?: TodayFigures;
+  decisionsDue?: number;
+  pendingRegistrations?: number;
+  pendingErasures?: number;
+  nextErasureDue?: string | null;
   totalStudents: number;
   totalTeachers: number;
   todayCourses: number;
@@ -58,6 +77,7 @@ type DashboardData = {
     studentId: string;
     studentName: string;
     unpaidMonths: number;
+    amountDue: number;
   }>;
   attendanceRate: number;
   recentActivity: Array<{
@@ -66,13 +86,17 @@ type DashboardData = {
     content: string | null;
     homework: string | null;
     courseSchedule: {
-      class: { name: string };
+      class: { name: string } | null;
       teacher?: { firstName: string; lastName: string };
       startTime?: string;
       endTime?: string;
       room?: { name: string };
     };
-    attendances?: Array<{ status: string; student?: { firstName: string; lastName: string } }>;
+    attendances?: Array<{
+      status: string;
+      studentId: string;
+      student?: { firstName: string; lastName: string };
+    }>;
   }>;
   consecutiveAbsenceAlerts: Array<{
     studentId: string;
@@ -86,7 +110,7 @@ type CourseSchedule = {
   dayOfWeek: number;
   startTime: string;
   endTime: string;
-  class: { id: string; name: string; discipline: { name: string } };
+  class: { id: string; name: string; discipline: { name: string } } | null;
   teacher: { firstName: string; lastName: string };
   room: { name: string };
 };
@@ -96,12 +120,14 @@ type Student = {
   firstName: string;
   lastName: string;
   class: { name: string } | null;
-  attendances?: Array<{ status: string }>;
+  coursesAttended: number;
+  rewardGivenAt: string | null;
 };
 
 type ChartDay = { day: number; rate: number; label: string };
 
 export default function DashboardPage() {
+  const dates = useDates();
   const { data: session } = useSession();
   const t = useTranslations("dashboard");
   const tDays = useTranslations("days");
@@ -112,6 +138,10 @@ export default function DashboardPage() {
   const tCourses = useTranslations("courses");
   const tProgress = useTranslations("progress");
   const tNav = useTranslations("nav");
+  const courseName = useCourseName();
+  const tRegistrations = useTranslations("registrations");
+  const tErasure = useTranslations("erasure");
+  const tErrors = useTranslations("errors");
 
   const role = session?.user?.role ?? "";
   const [data, setData] = useState<DashboardData | null>(null);
@@ -120,6 +150,8 @@ export default function DashboardPage() {
   const [students, setStudents] = useState<Student[]>([]);
   const [children, setChildren] = useState<Student[]>([]);
   const [studentDetail, setStudentDetail] = useState<{
+    coursesAttended: number;
+    rewardGivenAt: string | null;
     attendances: Array<{ status: string; courseSession: { date: string; homework: string | null; content: string | null } }>;
     progressItems: Array<{ title: string; level: string }>;
   } | null>(null);
@@ -171,6 +203,8 @@ export default function DashboardPage() {
 
       if (role === "STUDENT" && session?.user?.id) {
         const detail = await apiFetch<{
+          coursesAttended: number;
+          rewardGivenAt: string | null;
           attendances: Array<{
             status: string;
             courseSession: { date: string; homework: string | null; content: string | null };
@@ -183,26 +217,17 @@ export default function DashboardPage() {
           myCourses.filter((c) => c.dayOfWeek === today)
         );
       }
-    } catch (e) {
-      setError(e instanceof Error ? e.message : "Error");
+    } catch {
+      // ApiFeedback has said what failed; the page only says it could not load.
+      setError(tErrors("loadFailed"));
     } finally {
       setLoading(false);
     }
-  }, [role, session?.user?.id, tDays]);
+  }, [role, session?.user?.id, tDays, tErrors]);
 
   useEffect(() => {
     if (session?.user) load();
   }, [session?.user, load]);
-
-  const weekSessions = useMemo(() => {
-    if (!data?.recentActivity) return [];
-    const start = getWeekStart();
-    const end = getWeekEnd();
-    return data.recentActivity.filter((s) => {
-      const d = new Date(s.date);
-      return d >= start && d <= end;
-    });
-  }, [data?.recentActivity]);
 
   if (loading) return <PageLoading />;
 
@@ -218,6 +243,42 @@ export default function DashboardPage() {
     return (
       <div className="space-y-6">
         <PageHeader title={t("title")} />
+
+        {!!data.pendingRegistrations && (
+          <Link
+            href="/dashboard/registrations"
+            className="block rounded-lg border border-amber-300 bg-amber-50 p-4 font-medium text-amber-900"
+          >
+            {tRegistrations("pending", { count: data.pendingRegistrations })}
+          </Link>
+        )}
+
+        {!!data.decisionsDue && (
+          <Link
+            href="/dashboard/meetings"
+            className="block rounded-lg border border-amber-300 bg-amber-50 p-4 font-medium text-amber-900"
+          >
+            {t("decisionsDue", { count: data.decisionsDue })}
+          </Link>
+        )}
+
+        {!!data.pendingErasures && data.nextErasureDue && (
+          <Link
+            href="/dashboard/registrations"
+            className={`block rounded-lg border p-4 font-medium ${
+              daysLeft(data.nextErasureDue) <= 7
+                ? "border-red-300 bg-red-50 text-red-900"
+                : "border-amber-300 bg-amber-50 text-amber-900"
+            }`}
+          >
+            {tErasure("pending", {
+              count: data.pendingErasures,
+              days: Math.max(daysLeft(data.nextErasureDue), 0),
+            })}
+          </Link>
+        )}
+
+        {data.today && <TodayCard today={data.today} />}
 
         <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
           <StatCard
@@ -250,10 +311,12 @@ export default function DashboardPage() {
           />
         </div>
 
+        <CourseRewardsCard />
+
         <div className="grid gap-6 lg:grid-cols-2">
           <Card>
             <CardHeader>
-              <CardTitle>{t("attendanceRate")}</CardTitle>
+              <CardTitle>{t("yearAttendanceRate")}</CardTitle>
               <CardDescription>{data.attendanceRate}%</CardDescription>
             </CardHeader>
             <CardContent>
@@ -297,9 +360,9 @@ export default function DashboardPage() {
                       className="flex items-start justify-between gap-4 rounded-lg border p-3"
                     >
                       <div>
-                        <p className="font-medium">{session.courseSchedule.class.name}</p>
+                        <p className="font-medium">{courseName(session.courseSchedule)}</p>
                         <p className="text-sm text-muted-foreground">
-                          {format(new Date(session.date), "PP")}
+                          {dates.day(session.date)}
                           {session.courseSchedule.teacher &&
                             ` · ${formatPerson(
                               session.courseSchedule.teacher.firstName,
@@ -307,7 +370,7 @@ export default function DashboardPage() {
                             )}`}
                         </p>
                       </div>
-                      <Badge variant="secondary">{session.courseSchedule.class.name}</Badge>
+                      <Badge variant="secondary">{courseName(session.courseSchedule)}</Badge>
                     </div>
                   ))
                 )}
@@ -359,10 +422,15 @@ export default function DashboardPage() {
                     <span className="font-medium">{a.studentName}</span>
                     <span className="text-muted-foreground">
                       {" "}
-                      — {a.consecutiveAbsences} {tAtt("absenceAlert")}
+                      — {tAtt("absencesInARow", { count: a.consecutiveAbsences })}
                     </span>
                   </div>
                 ))
+              )}
+              {data.consecutiveAbsenceAlerts.length > 0 && (
+                <Link href="/dashboard/attendance" className="block text-sm text-primary hover:underline">
+                  {t("seeAttendance")}
+                </Link>
               )}
             </CardContent>
           </Card>
@@ -383,10 +451,16 @@ export default function DashboardPage() {
                     <span className="font-medium">{a.studentName}</span>
                     <span className="text-muted-foreground">
                       {" "}
-                      — {a.unpaidMonths} {tPay("monthsUnpaid")}
+                      — {tPay("owes", { amount: a.amountDue.toFixed(2) })} ·{" "}
+                      {tPay("monthsLate", { count: a.unpaidMonths })}
                     </span>
                   </div>
                 ))
+              )}
+              {data.unpaidAlerts.length > 0 && (
+                <Link href="/dashboard/payments" className="block text-sm text-primary hover:underline">
+                  {t("seePayments")}
+                </Link>
               )}
             </CardContent>
           </Card>
@@ -415,7 +489,7 @@ export default function DashboardPage() {
                   className="flex flex-col gap-3 rounded-lg border p-4 sm:flex-row sm:items-center sm:justify-between"
                 >
                   <div>
-                    <p className="font-semibold">{course.class.name}</p>
+                    <p className="font-semibold">{courseName(course)}</p>
                     <p className="text-sm text-muted-foreground">
                       {course.startTime} – {course.endTime} · {course.room.name}
                     </p>
@@ -469,14 +543,10 @@ export default function DashboardPage() {
           </Card>
         ) : (
           children.map((child) => {
-            const attended = countCoursesAttended(child.attendances);
+            const goal = courseGoalState(child.coursesAttended);
+            // Each child is matched by id: two children may share a name.
             const childSessions = data.recentActivity.filter((s) =>
-              s.attendances?.some(
-                (a) =>
-                  a.student &&
-                  `${a.student.firstName} ${a.student.lastName}` ===
-                    formatPerson(child.firstName, child.lastName)
-              )
+              s.attendances?.some((a) => a.studentId === child.id)
             );
 
             return (
@@ -490,49 +560,23 @@ export default function DashboardPage() {
                       <CardDescription>{child.class?.name ?? "—"}</CardDescription>
                     </div>
                     <Badge variant="outline">
-                      {attended}/{COURSE_GOAL}
+                      {Math.min(goal.attended, COURSE_GOAL)}/{COURSE_GOAL}
                     </Badge>
                   </div>
                 </CardHeader>
                 <CardContent className="space-y-4">
-                  <div>
-                    <div className="mb-1 flex justify-between text-sm">
-                      <span>{t("coursesRemaining")}</span>
-                      <span>{attended}/{COURSE_GOAL}</span>
-                    </div>
-                    <Progress value={(attended / COURSE_GOAL) * 100} />
-                  </div>
+                  <CourseGoal attended={child.coursesAttended} rewardGivenAt={child.rewardGivenAt} />
 
-                  <div>
-                    <h4 className="mb-2 text-sm font-semibold">{tParent("thisWeekLearned")}</h4>
-                    {weekSessions.length === 0 ? (
-                      <p className="text-sm text-muted-foreground">{tCommon("noResults")}</p>
-                    ) : (
-                      <ul className="space-y-1 text-sm">
-                        {weekSessions.slice(0, 3).map((s) => (
-                          <li key={s.id}>
-                            {format(new Date(s.date), "EEE")}: {s.content || "—"}
-                          </li>
-                        ))}
-                      </ul>
-                    )}
-                  </div>
-
-                  <div>
-                    <h4 className="mb-2 text-sm font-semibold">{tParent("homeworkToDo")}</h4>
-                    <p className="text-sm text-muted-foreground">
-                      {childSessions.find((s) => s.homework)?.homework ?? "—"}
-                    </p>
-                  </div>
+                  <ChildFollowUp studentId={child.id} />
 
                   <div>
                     <h4 className="mb-2 text-sm font-semibold">{t("recentAttendance")}</h4>
                     <div className="flex flex-wrap gap-2">
                       {childSessions.slice(0, 5).map((s) => {
-                        const att = s.attendances?.[0];
+                        const att = s.attendances?.find((a) => a.studentId === child.id);
                         return (
                           <div key={s.id} className="flex items-center gap-2 text-sm">
-                            <span>{format(new Date(s.date), "MM/dd")}</span>
+                            <span>{dates.short(s.date)}</span>
                             {att && <AttendanceBadge status={att.status} />}
                           </div>
                         );
@@ -549,14 +593,14 @@ export default function DashboardPage() {
   }
 
   if (role === "STUDENT") {
-    const attended = countCoursesAttended(
-      studentDetail?.attendances?.map((a) => ({ status: a.status }))
-    );
-    const progress = (attended / COURSE_GOAL) * 100;
+    const attended = studentDetail?.coursesAttended ?? 0;
+    const progress = courseGoalState(attended).percent;
 
     return (
       <div className="space-y-6">
         <PageHeader title={t("title")} />
+
+        <NextCourse session={data.nextSession ?? null} />
 
         <div className="grid gap-6 lg:grid-cols-2">
           <Card className="flex flex-col items-center justify-center p-8">
@@ -587,7 +631,9 @@ export default function DashboardPage() {
                 <p className="text-sm text-muted-foreground">/ {COURSE_GOAL}</p>
               </div>
             </div>
-            <p className="mt-4 font-medium">{t("coursesRemaining")}</p>
+            <div className="mt-4 w-full">
+              <CourseGoal attended={attended} rewardGivenAt={studentDetail?.rewardGivenAt} />
+            </div>
           </Card>
 
           <Card>
@@ -600,7 +646,7 @@ export default function DashboardPage() {
               ) : (
                 todayCoursesList.map((c) => (
                   <div key={c.id} className="rounded-lg border p-3 text-sm">
-                    <p className="font-medium">{c.class.name}</p>
+                    <p className="font-medium">{courseName(c)}</p>
                     <p className="text-muted-foreground">
                       {tDays(DAY_KEYS[c.dayOfWeek])} · {c.startTime} · {c.room.name}
                     </p>
@@ -614,17 +660,10 @@ export default function DashboardPage() {
         <div className="grid gap-6 lg:grid-cols-2">
           <Card>
             <CardHeader>
-              <CardTitle>{tCourses("homework")}</CardTitle>
+              <CardTitle>{tParent("followUp")}</CardTitle>
             </CardHeader>
             <CardContent>
-              {studentDetail?.attendances?.find((a) => a.courseSession.homework) ? (
-                <p className="text-sm">
-                  {studentDetail.attendances.find((a) => a.courseSession.homework)
-                    ?.courseSession.homework}
-                </p>
-              ) : (
-                <p className="text-sm text-muted-foreground">{tCommon("noResults")}</p>
-              )}
+              {session?.user?.id && <ChildFollowUp studentId={session.user.id} />}
             </CardContent>
           </Card>
 
@@ -664,25 +703,44 @@ export default function DashboardPage() {
           </Card>
         </div>
 
-        {todayCoursesList[0] && (
-          <Card className="border-primary/30 bg-primary/5">
-            <CardContent className="flex items-center gap-3 p-4">
-              <Calendar className="h-5 w-5 text-primary" />
-              <div>
-                <p className="font-medium">{t("nextCourseReminder")}</p>
-                <p className="text-sm text-muted-foreground">
-                  {todayCoursesList[0].class.name} · {todayCoursesList[0].startTime} ·{" "}
-                  {todayCoursesList[0].room.name}
-                </p>
-              </div>
-            </CardContent>
-          </Card>
-        )}
       </div>
     );
   }
 
   return (
     <PageHeader title={t("title")} description={tCommon("noResults")} />
+  );
+}
+
+/** The student's next course, with the homework to prepare (033). */
+function NextCourse({ session }: { session: NextSession | null }) {
+  const t = useTranslations("dashboard");
+  const courseName = useCourseName();
+  const day = useDayFormat();
+  return (
+    <Card className="border-primary/30 bg-primary/5" role="region" aria-label={t("nextCourse")}>
+      <CardContent className="flex items-start gap-3 p-4">
+        <Calendar className="mt-0.5 h-5 w-5 shrink-0 text-primary" aria-hidden />
+        <div className="space-y-1">
+          <p className="font-medium">{t("nextCourse")}</p>
+          {session ? (
+            <>
+              <p className="text-sm">
+                {courseName({ class: session.className ? { name: session.className } : null })} ·{" "}
+                {day(`${session.day}T12:00:00Z`, true)} · {session.startTime}–{session.endTime} ·{" "}
+                {session.room}
+              </p>
+              {session.homework && (
+                <p className="text-sm text-muted-foreground">
+                  {t("homeworkToPrepare", { homework: session.homework })}
+                </p>
+              )}
+            </>
+          ) : (
+            <p className="text-sm text-muted-foreground">{t("noNextCourse")}</p>
+          )}
+        </div>
+      </CardContent>
+    </Card>
   );
 }

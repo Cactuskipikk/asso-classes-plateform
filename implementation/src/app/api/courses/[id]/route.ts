@@ -1,15 +1,18 @@
 import { NextRequest, NextResponse } from "next/server";
 import { auth } from "@/lib/auth";
+import { visibleCoursesWhere } from "@/lib/access";
 import { prisma } from "@/lib/prisma";
+import { isYearClosed, yearClosed } from "@/lib/school-year";
+import { planSessions, removeFutureSessions } from "@/lib/session-plan";
 import {
   badRequest,
   forbidden,
-  isRoomAvailable,
   notFound,
   requireRoles,
   serverError,
   unauthorized,
 } from "@/lib/api-utils";
+import { PlanningError, savePlanning } from "@/lib/planning";
 import { courseScheduleSchema } from "@/lib/validations";
 
 type RouteParams = { params: Promise<{ id: string }> };
@@ -26,8 +29,6 @@ const courseInclude = {
       id: true,
       firstName: true,
       lastName: true,
-      email: true,
-      teacherType: true,
     },
   },
   room: true,
@@ -45,18 +46,15 @@ export async function GET(_request: NextRequest, { params }: RouteParams) {
 
     const { id } = await params;
 
-    const course = await prisma.courseSchedule.findUnique({
-      where: { id },
+    const course = await prisma.courseSchedule.findFirst({
+      where: { AND: [{ id }, visibleCoursesWhere(session.user)] },
       include: courseInclude,
     });
 
-    if (!course) return notFound("Course schedule not found");
-
-    if (
-      session.user.role === "TEACHER" &&
-      course.teacherId !== session.user.id
-    ) {
-      return forbidden();
+    if (!course) {
+      return session.user.role === "ADMIN"
+        ? notFound("Course schedule not found")
+        : forbidden();
     }
 
     return NextResponse.json(course);
@@ -80,36 +78,35 @@ export async function PUT(request: NextRequest, { params }: RouteParams) {
 
     const existing = await prisma.courseSchedule.findUnique({ where: { id } });
     if (!existing) return notFound("Course schedule not found");
+    if (await isYearClosed(existing.schoolYearId)) return yearClosed();
 
     const data = parsed.data;
-
-    const available = await isRoomAvailable(
-      data.roomId,
-      data.dayOfWeek,
-      data.startTime,
-      data.endTime,
-      id
+    const slot = { ...data, schoolYearId: existing.schoolYearId };
+    const course = await savePlanning(slot, id, (tx) =>
+      tx.courseSchedule.update({
+        where: { id },
+        data: {
+          classId: data.classId,
+          teacherId: data.teacherId,
+          roomId: data.roomId,
+          dayOfWeek: data.dayOfWeek,
+          startTime: data.startTime,
+          endTime: data.endTime,
+          isCollective: data.isCollective,
+        },
+        include: courseInclude,
+      })
     );
-    if (!available) {
-      return badRequest("Room is not available at the requested day and time");
-    }
 
-    const course = await prisma.courseSchedule.update({
-      where: { id },
-      data: {
-        classId: data.classId,
-        teacherId: data.teacherId,
-        roomId: data.roomId,
-        dayOfWeek: data.dayOfWeek,
-        startTime: data.startTime,
-        endTime: data.endTime,
-        isCollective: data.isCollective,
-      },
-      include: courseInclude,
-    });
+    if (existing.dayOfWeek !== data.dayOfWeek) {
+      // Sessions already worked on stay where they are.
+      await removeFutureSessions(id);
+    }
+    await planSessions(id);
 
     return NextResponse.json(course);
   } catch (error) {
+    if (error instanceof PlanningError) return error.response;
     return serverError(error);
   }
 }
@@ -124,6 +121,7 @@ export async function DELETE(_request: NextRequest, { params }: RouteParams) {
 
     const existing = await prisma.courseSchedule.findUnique({ where: { id } });
     if (!existing) return notFound("Course schedule not found");
+    if (await isYearClosed(existing.schoolYearId)) return yearClosed();
 
     const course = await prisma.courseSchedule.update({
       where: { id },
@@ -136,6 +134,8 @@ export async function DELETE(_request: NextRequest, { params }: RouteParams) {
         room: true,
       },
     });
+
+    await removeFutureSessions(id);
 
     return NextResponse.json(course);
   } catch (error) {

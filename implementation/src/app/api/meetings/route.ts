@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
+import { viewedYear } from "@/lib/school-year";
 import {
   badRequest,
   forbidden,
@@ -18,10 +19,7 @@ export async function GET(request: NextRequest) {
     if (!requireRoles(session.user.role, ["ADMIN"])) return forbidden();
 
     const { searchParams } = new URL(request.url);
-    const schoolYearId = searchParams.get("schoolYearId");
-
-    const where: Record<string, unknown> = {};
-    if (schoolYearId) where.schoolYearId = schoolYearId;
+    const where = { schoolYear: viewedYear(session.user, searchParams) };
 
     const meetings = await prisma.boardMeeting.findMany({
       where,
@@ -34,7 +32,7 @@ export async function GET(request: NextRequest) {
                 id: true,
                 firstName: true,
                 lastName: true,
-                role: true,
+                position: true,
               },
             },
           },

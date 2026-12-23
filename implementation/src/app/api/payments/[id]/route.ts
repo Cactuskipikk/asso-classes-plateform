@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
+import { isYearClosed, yearClosed } from "@/lib/school-year";
 import {
   badRequest,
   forbidden,
@@ -9,6 +10,7 @@ import {
   serverError,
   unauthorized,
 } from "@/lib/api-utils";
+import { paymentValues } from "@/lib/payments";
 import { paymentSchema } from "@/lib/validations";
 
 type RouteParams = { params: Promise<{ id: string }> };
@@ -69,18 +71,22 @@ export async function PUT(request: NextRequest, { params }: RouteParams) {
 
     const existing = await prisma.payment.findUnique({ where: { id } });
     if (!existing) return notFound("Payment not found");
+    if (await isYearClosed(existing.schoolYearId)) return yearClosed();
 
     const data = parsed.data;
     const schoolYearId = existing.schoolYearId;
+
+    const values = await paymentValues(data, schoolYearId);
+    if (!values) return badRequest("Amount must be greater than zero");
 
     const payment = await prisma.payment.update({
       where: { id },
       data: {
         studentId: data.studentId,
-        amount: data.amount,
-        type: data.type,
+        ...values,
         date: data.date,
-        notes: data.notes,
+        // A correction replaces the whole payment: empty notes are cleared.
+        notes: data.notes?.trim() || null,
         schoolYearId,
       },
       include: {
@@ -111,6 +117,7 @@ export async function DELETE(_request: NextRequest, { params }: RouteParams) {
 
     const existing = await prisma.payment.findUnique({ where: { id } });
     if (!existing) return notFound("Payment not found");
+    if (await isYearClosed(existing.schoolYearId)) return yearClosed();
 
     await prisma.payment.delete({ where: { id } });
 

@@ -4,8 +4,8 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { useTranslations } from "next-intl";
 import { Eye, Loader2, Pencil, Plus, Search, Trash2 } from "lucide-react";
 import { PageHeader } from "@/components/dashboard/page-header";
+import { YearPicker, yearQuery } from "@/components/dashboard/year-picker";
 import { PageLoading } from "@/components/dashboard/page-loading";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -33,14 +33,15 @@ import {
 } from "@/components/ui/table";
 import {
   apiFetch,
-  countCoursesAttended,
   formatPerson,
-  getPaymentStatus,
   paginate,
 } from "@/lib/dashboard-helpers";
 import { PasswordInput, isPasswordValid } from "@/components/ui/password-input";
+import { matchesSearch } from "@/lib/search";
+import { FeeStatusBadge, type FeeStatus } from "@/components/dashboard/fees";
 
 type Student = {
+  studentYears?: Array<{ class: { id: string; name: string } }>;
   id: string;
   email: string;
   firstName: string;
@@ -49,8 +50,8 @@ type Student = {
   birthDate: string | null;
   class: { id: string; name: string } | null;
   parentId: string | null;
-  attendances?: Array<{ status: string }>;
-  payments?: Array<{ date: string; amount: number }>;
+  coursesAttended: number;
+  feeStatus?: FeeStatus | null;
 };
 
 type ClassItem = { id: string; name: string };
@@ -61,7 +62,6 @@ export default function StudentsPage() {
   const t = useTranslations("students");
   const tCommon = useTranslations("common");
   const tAuth = useTranslations("auth");
-  const tPay = useTranslations("payments");
 
   const [students, setStudents] = useState<Student[]>([]);
   const [classes, setClasses] = useState<ClassItem[]>([]);
@@ -118,11 +118,12 @@ export default function StudentsPage() {
     setDialogOpen(true);
   }
 
+  const [yearId, setYearId] = useState("");
+
   const load = useCallback(async () => {
     setLoading(true);
     try {
-      const params = new URLSearchParams();
-      if (search) params.set("search", search);
+      const params = new URLSearchParams(yearQuery(yearId));
       if (classFilter !== "all") params.set("classId", classFilter);
       const [studentsData, classesData] = await Promise.all([
         apiFetch<Student[]>(`/api/students?${params}`),
@@ -133,7 +134,7 @@ export default function StudentsPage() {
     } finally {
       setLoading(false);
     }
-  }, [search, classFilter]);
+  }, [classFilter, yearId]);
 
   useEffect(() => {
     load();
@@ -147,7 +148,11 @@ export default function StudentsPage() {
       .catch(() => []);
   }, []);
 
-  const filtered = useMemo(() => students, [students]);
+  // Filtered on screen: no request at each letter typed (056).
+  const filtered = useMemo(
+    () => students.filter((s) => matchesSearch([s.firstName, s.lastName, s.email], search)),
+    [students, search]
+  );
   const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
   const pageItems = paginate(filtered, page, PAGE_SIZE);
 
@@ -195,20 +200,8 @@ export default function StudentsPage() {
 
   async function handleDelete(student: Student) {
     if (!confirm(tCommon("confirm"))) return;
-    try {
-      await apiFetch(`/api/students/${student.id}`, { method: "DELETE" });
-      await load();
-    } catch {
-      /* silent */
-    }
-  }
-
-  function paymentBadge(status: ReturnType<typeof getPaymentStatus>) {
-    if (status === "paid")
-      return <Badge className="bg-emerald-100 text-emerald-800">{tPay("normal")}</Badge>;
-    if (status === "free")
-      return <Badge className="bg-blue-100 text-blue-800">{tPay("free")}</Badge>;
-    return <Badge variant="destructive">{tPay("unpaidAlert")}</Badge>;
+    await apiFetch(`/api/students/${student.id}`, { method: "DELETE" });
+    await load();
   }
 
   if (loading && students.length === 0) return <PageLoading />;
@@ -224,6 +217,8 @@ export default function StudentsPage() {
           </Button>
         }
       />
+
+      <YearPicker value={yearId} onChange={setYearId} />
 
       <div className="flex flex-col gap-3 sm:flex-row">
         <div className="relative flex-1">
@@ -274,7 +269,7 @@ export default function StudentsPage() {
           <TableBody>
             {pageItems.length === 0 ? (
               <TableRow>
-                <TableCell colSpan={6} className="text-center text-muted-foreground">
+                <TableCell colSpan={7} className="text-center text-muted-foreground">
                   {tCommon("noResults")}
                 </TableCell>
               </TableRow>
@@ -285,9 +280,13 @@ export default function StudentsPage() {
                     {formatPerson(student.firstName, student.lastName)}
                   </TableCell>
                   <TableCell>{student.email}</TableCell>
-                  <TableCell>{student.class?.name ?? "—"}</TableCell>
-                  <TableCell>{countCoursesAttended(student.attendances)}</TableCell>
-                  <TableCell>{paymentBadge(getPaymentStatus(student.payments))}</TableCell>
+                  <TableCell>
+                    {(yearId ? student.studentYears?.[0]?.class : student.class)?.name ?? "—"}
+                  </TableCell>
+                  <TableCell>{student.coursesAttended}</TableCell>
+                  <TableCell>
+                    <FeeStatusBadge status={student.feeStatus} />
+                  </TableCell>
                   <TableCell>
                     <div className="flex gap-1">
                       <Button

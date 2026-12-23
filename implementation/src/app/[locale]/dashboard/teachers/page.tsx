@@ -33,20 +33,24 @@ import {
 } from "@/components/ui/table";
 import { apiFetch, formatPerson } from "@/lib/dashboard-helpers";
 import { PasswordInput, isPasswordValid } from "@/components/ui/password-input";
+import { useCourseName } from "@/components/dashboard/course-name";
 
 type Teacher = {
   id: string;
+  lateCount: number;
+  lateMinutes: number;
   email: string;
   firstName: string;
   lastName: string;
   phone: string | null;
   teacherType: string;
-  titularCourses: Array<{ id: string; class: { name: string } }>;
+  titularCourses: Array<{ id: string; class: { name: string } | null }>;
 };
 
 export default function TeachersPage() {
   const t = useTranslations("teachers");
   const tCommon = useTranslations("common");
+  const courseName = useCourseName();
   const tAuth = useTranslations("auth");
 
   const [teachers, setTeachers] = useState<Teacher[]>([]);
@@ -162,13 +166,14 @@ export default function TeachersPage() {
               <TableHead>{tAuth("email")}</TableHead>
               <TableHead>{t("type")}</TableHead>
               <TableHead>{t("assignedCourses")}</TableHead>
+              <TableHead>{t("lates")}</TableHead>
               <TableHead>{tCommon("actions")}</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
             {teachers.length === 0 ? (
               <TableRow>
-                <TableCell colSpan={5} className="text-center text-muted-foreground">
+                <TableCell colSpan={6} className="text-center text-muted-foreground">
                   {tCommon("noResults")}
                 </TableCell>
               </TableRow>
@@ -189,8 +194,16 @@ export default function TeachersPage() {
                   <TableCell>
                     {teacher.titularCourses.length > 0
                       ? teacher.titularCourses
-                          .map((c) => c.class.name)
+                          .map(courseName)
                           .join(", ")
+                      : "—"}
+                  </TableCell>
+                  <TableCell>
+                    {teacher.lateCount > 0
+                      ? t("lateSummary", {
+                          count: teacher.lateCount,
+                          minutes: teacher.lateMinutes,
+                        })
                       : "—"}
                   </TableCell>
                   <TableCell>

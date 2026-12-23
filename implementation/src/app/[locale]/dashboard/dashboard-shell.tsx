@@ -2,6 +2,8 @@
 
 import { useState, type ComponentType } from "react";
 import type { DashboardUser } from "@/components/layout/sidebar";
+import { ApiFeedback } from "@/components/dashboard/api-feedback";
+import { InstallBanner } from "@/components/install/install-banner";
 
 type SidebarComponentProps = {
   user: DashboardUser;
@@ -31,6 +33,7 @@ export function DashboardShell({
 
   return (
     <div className="flex h-screen overflow-hidden bg-background">
+      <ApiFeedback />
       <SidebarComponent
         user={user}
         mobileOpen={mobileOpen}
@@ -39,6 +42,9 @@ export function DashboardShell({
       <div className="flex min-w-0 flex-1 flex-col overflow-hidden">
         <HeaderComponent user={user} onMenuClick={() => setMobileOpen(true)} />
         <main className="flex-1 overflow-y-auto p-4 md:p-6 lg:p-8">
+          <div className="mb-4 empty:hidden">
+            <InstallBanner />
+          </div>
           {children}
         </main>
       </div>

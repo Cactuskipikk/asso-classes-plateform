@@ -1,8 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { useTranslations } from "next-intl";
-import { format } from "date-fns";
+import { useLocale, useTranslations } from "next-intl";
 import {
   Bell,
   BellOff,
@@ -11,18 +10,29 @@ import {
   CreditCard,
   CalendarX,
   CalendarClock,
+  UserPlus,
+  UserCheck,
+  Repeat,
+  Gavel,
+  Gift,
 } from "lucide-react";
+import { Link } from "@/i18n/routing";
+import { apiFetch, quietFetch } from "@/lib/dashboard-helpers";
+import { notificationText } from "@/components/dashboard/notification-text";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { PageHeader } from "@/components/dashboard/page-header";
 import { PageLoading } from "@/components/dashboard/page-loading";
+import { intlLocale } from "@/components/dashboard/use-dates";
 
 type Notification = {
   id: string;
   type: string;
   title: string;
   message: string;
+  params: Record<string, string | number> | null;
+  link: string | null;
   read: boolean;
   channel: string;
   createdAt: string;
@@ -33,6 +43,19 @@ const typeIcons: Record<string, React.ElementType> = {
   PAYMENT_REMINDER: CreditCard,
   COURSE_REMINDER: CalendarClock,
   COURSE_CANCELLED: CalendarX,
+  SUBSTITUTE_ASSIGNED: Repeat,
+  SUBSTITUTE_REMOVED: Repeat,
+  SUBSTITUTION_IN_CLASS: Repeat,
+  REGISTRATION_SUBMITTED: UserPlus,
+  REGISTRATION_APPROVED: UserCheck,
+  REGISTRATION_REJECTED: UserPlus,
+  DECISION_CREATED: Gavel,
+  DECISION_REVIEW_DUE: Gavel,
+  REENROLLMENT_OPEN: UserCheck,
+  REENROLLMENT_APPROVED: UserCheck,
+  COURSE_GOAL_REACHED: Gift,
+  ARCHIVE_PURGE_SOON: CalendarClock,
+  ARCHIVE_PURGED: CheckCheck,
 };
 
 const typeColors: Record<string, string> = {
@@ -44,6 +67,7 @@ const typeColors: Record<string, string> = {
 
 export default function NotificationsPage() {
   const t = useTranslations("notifications");
+  const locale = useLocale();
   const [notifications, setNotifications] = useState<Notification[]>([]);
   const [loading, setLoading] = useState(true);
 
@@ -53,27 +77,22 @@ export default function NotificationsPage() {
 
   async function fetchNotifications() {
     try {
-      const res = await fetch("/api/notifications");
-      if (res.ok) {
-        setNotifications(await res.json());
-      }
-    } catch {
-      // silent
+      setNotifications(await apiFetch<Notification[]>("/api/notifications"));
     } finally {
       setLoading(false);
     }
   }
 
   async function markAsRead(ids: string[]) {
-    const res = await fetch("/api/notifications", {
+    await quietFetch("/api/notifications", {
       method: "PUT",
-      headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ ids }),
     });
-    if (res.ok) {
+    {
       setNotifications((prev) =>
         prev.map((n) => (ids.includes(n.id) ? { ...n, read: true } : n))
       );
+      window.dispatchEvent(new Event("notifications-changed"));
     }
   }
 
@@ -112,6 +131,7 @@ export default function NotificationsPage() {
           {notifications.map((notification) => {
             const Icon = typeIcons[notification.type] || Bell;
             const iconColor = typeColors[notification.type] || "text-muted-foreground";
+            const text = notificationText(notification, t, intlLocale(locale));
 
             return (
               <Card
@@ -128,22 +148,36 @@ export default function NotificationsPage() {
                   <div className="min-w-0 flex-1">
                     <div className="flex items-start justify-between gap-2">
                       <div>
-                        <p className="font-medium">{notification.title}</p>
+                        <p className="font-medium">{text.title}</p>
                         <p className="mt-0.5 text-sm text-muted-foreground">
-                          {notification.message}
+                          {text.message}
                         </p>
                       </div>
                       {!notification.read && (
                         <Badge variant="default" className="shrink-0 text-[10px]">
-                          New
+                          {t("new")}
                         </Badge>
                       )}
                     </div>
 
                     <div className="mt-2 flex items-center justify-between">
                       <time className="text-xs text-muted-foreground">
-                        {format(new Date(notification.createdAt), "dd/MM/yyyy HH:mm")}
+                        {new Date(notification.createdAt).toLocaleString(intlLocale(locale), {
+                          dateStyle: "short",
+                          timeStyle: "short",
+                        })}
                       </time>
+                      <div className="flex gap-1">
+                      {notification.link && (
+                        <Button asChild variant="outline" size="sm" className="h-7 text-xs">
+                          <Link
+                            href={notification.link}
+                            onClick={() => !notification.read && markAsRead([notification.id])}
+                          >
+                            {t("open")}
+                          </Link>
+                        </Button>
+                      )}
                       {!notification.read && (
                         <Button
                           variant="ghost"
@@ -154,6 +188,7 @@ export default function NotificationsPage() {
                           {t("markRead")}
                         </Button>
                       )}
+                      </div>
                     </div>
                   </div>
                 </CardContent>

@@ -15,6 +15,7 @@ export async function GET() {
   try {
     const session = await auth();
     if (!session?.user) return unauthorized();
+    if (!requireRoles(session.user.role, ["ADMIN"])) return forbidden();
 
     const schoolYears = await prisma.schoolYear.findMany({
       include: {
@@ -56,19 +57,15 @@ export async function POST(request: NextRequest) {
 
     const data = parsed.data;
 
-    if (data.active) {
-      await prisma.schoolYear.updateMany({
-        where: { active: true },
-        data: { active: false },
-      });
-    }
-
+    // The first year opens at once; the next ones are prepared, then opened
+    // by closing the current year.
+    const hasActive = (await prisma.schoolYear.count({ where: { active: true } })) > 0;
     const schoolYear = await prisma.schoolYear.create({
       data: {
         name: data.name,
         startDate: data.startDate,
         endDate: data.endDate,
-        active: data.active ?? false,
+        active: !hasActive,
       },
     });
 

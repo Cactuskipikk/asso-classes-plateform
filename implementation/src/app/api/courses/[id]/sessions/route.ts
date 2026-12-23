@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { auth } from "@/lib/auth";
+import { visibleCoursesWhere } from "@/lib/access";
 import { prisma } from "@/lib/prisma";
 import {
   badRequest,
@@ -9,6 +10,11 @@ import {
   serverError,
   unauthorized,
 } from "@/lib/api-utils";
+import {
+  centerDateKey,
+  centerDateTime,
+  centerDayOfWeek,
+} from "@/lib/center-time";
 import { courseSessionCreateSchema } from "@/lib/validations";
 
 type RouteParams = { params: Promise<{ id: string }> };
@@ -20,16 +26,15 @@ export async function GET(_request: NextRequest, { params }: RouteParams) {
 
     const { id: courseScheduleId } = await params;
 
-    const schedule = await prisma.courseSchedule.findUnique({
-      where: { id: courseScheduleId },
+    const schedule = await prisma.courseSchedule.findFirst({
+      where: {
+        AND: [{ id: courseScheduleId }, visibleCoursesWhere(session.user)],
+      },
     });
-    if (!schedule) return notFound("Course schedule not found");
-
-    if (
-      session.user.role === "TEACHER" &&
-      schedule.teacherId !== session.user.id
-    ) {
-      return forbidden();
+    if (!schedule) {
+      return session.user.role === "ADMIN"
+        ? notFound("Course schedule not found")
+        : forbidden();
     }
 
     const sessions = await prisma.courseSession.findMany({
@@ -82,8 +87,9 @@ export async function POST(request: NextRequest, { params }: RouteParams) {
       return forbidden();
     }
 
-    const sessionDate = parsed.data.date;
-    const dayOfWeek = sessionDate.getDay();
+    const dayKey = centerDateKey(parsed.data.date);
+    const sessionDate = centerDateTime(dayKey, "12:00");
+    const dayOfWeek = centerDayOfWeek(sessionDate);
     if (dayOfWeek !== schedule.dayOfWeek) {
       return badRequest(
         `Session date must fall on day of week ${schedule.dayOfWeek}`
@@ -93,7 +99,10 @@ export async function POST(request: NextRequest, { params }: RouteParams) {
     const existing = await prisma.courseSession.findFirst({
       where: {
         courseScheduleId,
-        date: sessionDate,
+        date: {
+          gte: centerDateTime(dayKey, "00:00"),
+          lte: centerDateTime(dayKey, "23:59"),
+        },
       },
     });
     if (existing) {

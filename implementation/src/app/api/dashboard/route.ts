@@ -1,14 +1,19 @@
 import { NextResponse } from "next/server";
-import {
-  subMonths,
-  startOfMonth,
-} from "date-fns";
+import { ABSENCES_IN_A_ROW, currentAbsenceRun } from "@/lib/absences";
+import { courseStudentsWhere } from "@/lib/access";
 import { auth } from "@/lib/auth";
+import { centerDateKey, centerDayOfWeek } from "@/lib/center-time";
+import { nextSessionOf } from "@/lib/course-reminders";
+import { dueDecisionsWhere } from "@/lib/decisions";
+import { sessionsHeldWhere } from "@/lib/reports";
+import { todaySummary } from "@/lib/today";
+import { activeYearFees } from "@/lib/fees";
 import { prisma } from "@/lib/prisma";
+import { activeYear, thisYearAttendances } from "@/lib/school-year";
+import { dayRange } from "@/lib/substitutions";
 import {
   forbidden,
   getActiveSchoolYearId,
-  getTeacherClassIds,
   requireRoles,
   serverError,
   unauthorized,
@@ -21,12 +26,7 @@ async function findConsecutiveAbsenceAlerts(studentIds?: string[]) {
       active: true,
       ...(studentIds ? { id: { in: studentIds } } : {}),
     },
-    select: {
-      id: true,
-      firstName: true,
-      lastName: true,
-      parentId: true,
-    },
+    select: { id: true, firstName: true, lastName: true },
   });
 
   const alerts: Array<{
@@ -36,21 +36,12 @@ async function findConsecutiveAbsenceAlerts(studentIds?: string[]) {
   }> = [];
 
   for (const student of students) {
-    const recentAttendances = await prisma.attendance.findMany({
-      where: { studentId: student.id },
-      orderBy: { courseSession: { date: "desc" } },
-      take: 3,
-      select: { status: true },
-    });
-
-    if (
-      recentAttendances.length >= 3 &&
-      recentAttendances.every((a) => a.status === "ABSENT")
-    ) {
+    const run = await currentAbsenceRun(student.id);
+    if (run.length >= ABSENCES_IN_A_ROW) {
       alerts.push({
         studentId: student.id,
         studentName: `${student.firstName} ${student.lastName}`,
-        consecutiveAbsences: 3,
+        consecutiveAbsences: run.length,
       });
     }
   }
@@ -58,63 +49,15 @@ async function findConsecutiveAbsenceAlerts(studentIds?: string[]) {
   return alerts;
 }
 
+/** The reminder list: students late by 2 months due or more (022, same as the payments page). */
 async function findUnpaidAlerts(studentIds?: string[]) {
-  const now = new Date();
-  const currentMonthStart = startOfMonth(now);
-
-  const students = await prisma.user.findMany({
-    where: {
-      role: "STUDENT",
-      active: true,
-      ...(studentIds ? { id: { in: studentIds } } : {}),
-    },
-    select: {
-      id: true,
-      firstName: true,
-      lastName: true,
-      payments: {
-        where: {
-          date: { gte: startOfMonth(subMonths(now, 2)) },
-          amount: { gt: 0 },
-        },
-        select: { date: true, amount: true },
-      },
-    },
-  });
-
-  const alerts: Array<{
-    studentId: string;
-    studentName: string;
-    unpaidMonths: number;
-  }> = [];
-
-  for (const student of students) {
-    const paidMonths = new Set(
-      student.payments.map((p) => startOfMonth(p.date).getTime())
-    );
-
-    const monthsToCheck = [
-      startOfMonth(subMonths(now, 1)).getTime(),
-      currentMonthStart.getTime(),
-    ];
-
-    let unpaidCount = 0;
-    for (const monthTime of monthsToCheck) {
-      if (!paidMonths.has(monthTime)) {
-        unpaidCount += 1;
-      }
-    }
-
-    if (unpaidCount >= 2) {
-      alerts.push({
-        studentId: student.id,
-        studentName: `${student.firstName} ${student.lastName}`,
-        unpaidMonths: unpaidCount,
-      });
-    }
-  }
-
-  return alerts;
+  const fees = await activeYearFees({ studentIds });
+  return (fees?.late ?? []).map((row) => ({
+    studentId: row.studentId,
+    studentName: `${row.firstName} ${row.lastName}`,
+    unpaidMonths: row.monthsLate,
+    amountDue: row.amountDue,
+  }));
 }
 
 export async function GET() {
@@ -124,7 +67,7 @@ export async function GET() {
 
     const role = session.user.role;
     const today = new Date();
-    const dayOfWeek = today.getDay();
+    const dayOfWeek = centerDayOfWeek(today);
 
     const schoolYearId = await getActiveSchoolYearId();
 
@@ -137,6 +80,10 @@ export async function GET() {
         recentActivity,
         unpaidAlerts,
         consecutiveAbsenceAlerts,
+        pendingRegistrations,
+        nextErasure,
+        todayFigures,
+        decisionsDue,
       ] = await Promise.all([
         prisma.user.count({ where: { role: "STUDENT", active: true } }),
         prisma.user.count({ where: { role: "TEACHER", active: true } }),
@@ -147,10 +94,14 @@ export async function GET() {
             ...(schoolYearId ? { schoolYearId } : {}),
           },
         }),
+        // The trend of the year: registers of the sessions that took place.
         prisma.attendance.findMany({
+          where: { courseSession: { ...sessionsHeldWhere, courseSchedule: { schoolYear: activeYear } } },
           select: { status: true },
         }),
         prisma.courseSession.findMany({
+          // Sessions are planned ahead: only show those that took place.
+          where: { date: { lte: new Date() } },
           take: 10,
           orderBy: { date: "desc" },
           include: {
@@ -167,6 +118,16 @@ export async function GET() {
         }),
         findUnpaidAlerts(),
         findConsecutiveAbsenceAlerts(),
+        prisma.user.count({
+          where: { role: "STUDENT", registrationStatus: "PENDING" },
+        }),
+        prisma.erasureRequest.aggregate({
+          where: { status: "PENDING" },
+          _count: true,
+          _min: { dueAt: true },
+        }),
+        todaySummary(today),
+        prisma.boardDecision.count({ where: dueDecisionsWhere(centerDateKey(today)) }),
       ]);
 
       const presentOrLate = attendances.filter(
@@ -185,21 +146,25 @@ export async function GET() {
         attendanceRate,
         recentActivity,
         consecutiveAbsenceAlerts,
+        pendingRegistrations,
+        pendingErasures: nextErasure._count,
+        nextErasureDue: nextErasure._min.dueAt,
+        today: todayFigures,
+        decisionsDue,
       });
     }
 
     if (role === "TEACHER") {
       const teacherId = session.user.id;
-      const classIds = await getTeacherClassIds(teacherId);
+      const courses = await prisma.courseSchedule.findMany({
+        where: { teacherId, active: true, schoolYear: activeYear },
+        select: { classId: true, isCollective: true, schoolYearId: true },
+      });
 
-      const studentIds = classIds.length
+      const studentIds = courses.length
         ? (
             await prisma.user.findMany({
-              where: {
-                role: "STUDENT",
-                active: true,
-                classId: { in: classIds },
-              },
+              where: { OR: courses.map(courseStudentsWhere) },
               select: { id: true },
             })
           ).map((s) => s.id)
@@ -207,16 +172,22 @@ export async function GET() {
 
       const [todayCourses, recentActivity, consecutiveAbsenceAlerts] =
         await Promise.all([
-          prisma.courseSchedule.count({
-            where: {
-              teacherId,
-              dayOfWeek,
-              active: true,
-            },
-          }),
+          Promise.all([
+            prisma.courseSchedule.count({
+              where: { teacherId, dayOfWeek, active: true },
+            }),
+            prisma.courseSession.count({
+              where: {
+                substituteId: teacherId,
+                status: { not: "CANCELLED" },
+                date: dayRange(centerDateKey(today)),
+              },
+            }),
+          ]).then(([own, replacing]) => own + replacing),
           prisma.courseSession.findMany({
             where: {
-              courseSchedule: { teacherId },
+              courseSchedule: { teacherId, schoolYear: activeYear },
+              date: { lte: new Date() },
             },
             take: 10,
             orderBy: { date: "desc" },
@@ -270,6 +241,7 @@ export async function GET() {
           childIds.length
             ? prisma.courseSession.findMany({
                 where: {
+                  courseSchedule: { schoolYear: activeYear },
                   attendances: {
                     some: { studentId: { in: childIds } },
                   },
@@ -299,7 +271,7 @@ export async function GET() {
 
       const childAttendances = childIds.length
         ? await prisma.attendance.findMany({
-            where: { studentId: { in: childIds } },
+            where: { studentId: { in: childIds }, ...thisYearAttendances },
             select: { status: true },
           })
         : [];
@@ -347,6 +319,7 @@ export async function GET() {
         await Promise.all([
           prisma.courseSession.findMany({
             where: {
+              courseSchedule: { schoolYear: activeYear },
               attendances: {
                 some: { studentId: session.user.id },
               },
@@ -372,7 +345,7 @@ export async function GET() {
         ]);
 
       const studentAttendances = await prisma.attendance.findMany({
-        where: { studentId: session.user.id },
+        where: { studentId: session.user.id, ...thisYearAttendances },
         select: { status: true },
       });
 
@@ -402,6 +375,7 @@ export async function GET() {
         attendanceRate,
         recentActivity,
         consecutiveAbsenceAlerts,
+        nextSession: await nextSessionOf(session.user.id),
       });
     }
 

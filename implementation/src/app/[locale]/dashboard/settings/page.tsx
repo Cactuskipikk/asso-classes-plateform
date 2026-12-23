@@ -2,9 +2,16 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { useSession } from "next-auth/react";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { useRouter } from "@/i18n/routing";
-import { Loader2, Plus, Trash2 } from "lucide-react";
+import { Loader2, Plus } from "lucide-react";
+import { CloseYearDialog } from "@/components/dashboard/close-year-dialog";
+import { AdminsCard } from "@/components/dashboard/admins-card";
+import { ClosuresCard } from "@/components/dashboard/closures-card";
+import { DisciplinesCard } from "@/components/dashboard/disciplines-card";
+import { EmailCard } from "@/components/dashboard/email-card";
+import { JobsCard } from "@/components/dashboard/jobs-card";
+import { LateToleranceCard } from "@/components/dashboard/late-tolerance-card";
 import { PageHeader } from "@/components/dashboard/page-header";
 import { PageLoading } from "@/components/dashboard/page-loading";
 import { Button } from "@/components/ui/button";
@@ -27,6 +34,10 @@ import {
 import { Separator } from "@/components/ui/separator";
 import { Switch } from "@/components/ui/switch";
 import { apiFetch } from "@/lib/dashboard-helpers";
+import { RetentionInfo } from "@/components/dashboard/retention-info";
+import { InstallCard } from "@/components/install/install-card";
+import { PushPanel } from "@/components/install/push-panel";
+import { ChangePasswordCard } from "@/components/auth/password-forms";
 
 type UserProfile = {
   id: string;
@@ -38,6 +49,7 @@ type UserProfile = {
   locale: string;
   notifyPush: boolean;
   notifyEmail: boolean;
+  courseReminderDays: number;
 };
 
 type SchoolYear = {
@@ -46,16 +58,15 @@ type SchoolYear = {
   startDate: string;
   endDate: string;
   active: boolean;
+  closedAt: string | null;
+  purgedAt: string | null;
 };
 
-type Discipline = {
-  id: string;
-  name: string;
-};
 
 export default function SettingsPage() {
   const { data: session } = useSession();
   const router = useRouter();
+  const locale = useLocale();
   const t = useTranslations("settings");
   const tCommon = useTranslations("common");
   const tAuth = useTranslations("auth");
@@ -64,10 +75,8 @@ export default function SettingsPage() {
 
   const [profile, setProfile] = useState<UserProfile | null>(null);
   const [schoolYears, setSchoolYears] = useState<SchoolYear[]>([]);
-  const [disciplines, setDisciplines] = useState<Discipline[]>([]);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
-  const [newDiscipline, setNewDiscipline] = useState("");
   const [yearForm, setYearForm] = useState({
     name: "",
     startDate: "",
@@ -81,12 +90,7 @@ export default function SettingsPage() {
       setProfile(user);
 
       if (user.role === "ADMIN") {
-        const [years, discs] = await Promise.all([
-          apiFetch<SchoolYear[]>("/api/school-years"),
-          apiFetch<Discipline[]>("/api/disciplines"),
-        ]);
-        setSchoolYears(years);
-        setDisciplines(discs);
+        setSchoolYears(await apiFetch<SchoolYear[]>("/api/school-years"));
       }
     } finally {
       setLoading(false);
@@ -111,10 +115,12 @@ export default function SettingsPage() {
           locale: profile.locale,
           notifyPush: profile.notifyPush,
           notifyEmail: profile.notifyEmail,
+          courseReminderDays: profile.courseReminderDays,
         }),
       });
       setProfile(updated);
-      if (updated.locale !== profile.locale) {
+      // Compared with the language on screen: the form already holds the new one.
+      if (updated.locale !== locale) {
         router.replace("/dashboard/settings", { locale: updated.locale as "fr" | "en" | "tr" | "ar" | "ku" });
       }
     } finally {
@@ -122,39 +128,19 @@ export default function SettingsPage() {
     }
   }
 
-  async function addDiscipline(e: React.FormEvent) {
-    e.preventDefault();
-    await apiFetch("/api/disciplines", {
-      method: "POST",
-      body: JSON.stringify({ name: newDiscipline }),
-    });
-    setNewDiscipline("");
-    const discs = await apiFetch<Discipline[]>("/api/disciplines");
-    setDisciplines(discs);
-  }
 
   async function addSchoolYear(e: React.FormEvent) {
     e.preventDefault();
     await apiFetch("/api/school-years", {
       method: "POST",
-      body: JSON.stringify({
-        ...yearForm,
-        active: true,
-      }),
+      body: JSON.stringify(yearForm),
     });
     setYearForm({ name: "", startDate: "", endDate: "" });
-    const years = await apiFetch<SchoolYear[]>("/api/school-years");
-    setSchoolYears(years);
+    await reloadYears();
   }
 
-  async function archiveYear(id: string) {
-    if (!confirm(tSchool("confirmArchive"))) return;
-    await apiFetch(`/api/school-years/${id}`, {
-      method: "PUT",
-      body: JSON.stringify({ active: false }),
-    });
-    const years = await apiFetch<SchoolYear[]>("/api/school-years");
-    setSchoolYears(years);
+  async function reloadYears() {
+    setSchoolYears(await apiFetch<SchoolYear[]>("/api/school-years"));
   }
 
   if (loading || !profile) return <PageLoading />;
@@ -221,6 +207,7 @@ export default function SettingsPage() {
                 }
               />
             </div>
+            <PushPanel wanted={profile.notifyPush} />
             <div className="flex items-center justify-between">
               <Label htmlFor="email">{t("emailNotifications")}</Label>
               <Switch
@@ -231,6 +218,24 @@ export default function SettingsPage() {
                 }
               />
             </div>
+            {(profile.role === "STUDENT" || profile.role === "PARENT") && (
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <Label htmlFor="course-reminder">{t("courseReminder")}</Label>
+                <Select
+                  value={String(profile.courseReminderDays)}
+                  onValueChange={(v) => setProfile({ ...profile, courseReminderDays: Number(v) })}
+                >
+                  <SelectTrigger id="course-reminder" className="w-48">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="1">{t("courseReminderOne")}</SelectItem>
+                    <SelectItem value="2">{t("courseReminderTwo")}</SelectItem>
+                    <SelectItem value="0">{t("courseReminderNone")}</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+            )}
           </CardContent>
         </Card>
 
@@ -251,7 +256,7 @@ export default function SettingsPage() {
                 <SelectItem value="en">English</SelectItem>
                 <SelectItem value="tr">Türkçe</SelectItem>
                 <SelectItem value="ar">العربية</SelectItem>
-                <SelectItem value="ku">Kurdî</SelectItem>
+                <SelectItem value="ku">کوردی</SelectItem>
               </SelectContent>
             </Select>
           </CardContent>
@@ -263,9 +268,20 @@ export default function SettingsPage() {
         </Button>
       </form>
 
+      <ChangePasswordCard />
+
+      <InstallCard />
+
       {profile.role === "ADMIN" && (
         <>
           <Separator />
+
+          <LateToleranceCard />
+
+          <AdminsCard />
+          <ClosuresCard />
+          <JobsCard />
+          <EmailCard />
 
           <Card>
             <CardHeader>
@@ -285,26 +301,35 @@ export default function SettingsPage() {
                           ({tSchool("current")})
                         </span>
                       )}
+                      {year.closedAt && (
+                        <span className="ms-2 text-xs text-muted-foreground">
+                          ({tSchool("closed")})
+                        </span>
+                      )}
+                      {!year.active && !year.closedAt && (
+                        <span className="ms-2 text-xs text-sky-700">
+                          ({tSchool("prepared")})
+                        </span>
+                      )}
                     </p>
                     <p className="text-sm text-muted-foreground">
                       {year.startDate.slice(0, 10)} – {year.endDate.slice(0, 10)}
                     </p>
+                    {year.closedAt && <RetentionInfo year={{ ...year, closedAt: year.closedAt }} />}
                   </div>
                   {year.active && (
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      onClick={() => archiveYear(year.id)}
-                    >
-                      <Trash2 className="me-2 h-4 w-4" />
-                      {tSchool("archive")}
-                    </Button>
+                    <CloseYearDialog
+                      year={year}
+                      years={schoolYears}
+                      onClosed={reloadYears}
+                    />
                   )}
                 </div>
               ))}
 
               <form onSubmit={addSchoolYear} className="space-y-3 border-t pt-4">
                 <p className="font-medium">{tSchool("startNewYear")}</p>
+                <p className="text-sm text-muted-foreground">{tSchool("newYearHint")}</p>
                 <div className="grid gap-3 sm:grid-cols-3">
                   <Input
                     placeholder={tSchool("yearName")}
@@ -339,31 +364,7 @@ export default function SettingsPage() {
             </CardContent>
           </Card>
 
-          <Card>
-            <CardHeader>
-              <CardTitle>{t("disciplines")}</CardTitle>
-            </CardHeader>
-            <CardContent className="space-y-4">
-              <ul className="space-y-2">
-                {disciplines.map((d) => (
-                  <li key={d.id} className="rounded-lg border px-3 py-2 text-sm">
-                    {d.name}
-                  </li>
-                ))}
-              </ul>
-              <form onSubmit={addDiscipline} className="flex gap-2">
-                <Input
-                  required
-                  placeholder={t("disciplineName")}
-                  value={newDiscipline}
-                  onChange={(e) => setNewDiscipline(e.target.value)}
-                />
-                <Button type="submit" size="sm">
-                  <Plus className="h-4 w-4" />
-                </Button>
-              </form>
-            </CardContent>
-          </Card>
+          <DisciplinesCard />
         </>
       )}
     </div>

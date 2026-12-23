@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { nameTaken } from "@/lib/usage";
 import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import {
@@ -52,7 +53,10 @@ export async function POST(request: NextRequest) {
       where: { name: parsed.data.name },
     });
     if (existing) {
-      return badRequest("A room with this name already exists");
+      // A deactivated room keeps its name: the screen offers to bring it back.
+      return existing.active
+        ? nameTaken()
+        : NextResponse.json({ error: "room_inactive", id: existing.id }, { status: 409 });
     }
 
     const room = await prisma.room.create({

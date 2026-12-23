@@ -90,6 +90,7 @@ export async function PUT(request: NextRequest, { params }: RouteParams) {
     const updateData: Record<string, unknown> = { ...data };
     if (data.password) {
       updateData.password = await bcrypt.hash(data.password, 10);
+      updateData.sessionVersion = { increment: 1 };
     } else {
       delete updateData.password;
     }

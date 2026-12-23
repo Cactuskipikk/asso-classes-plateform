@@ -33,10 +33,12 @@ type HeaderProps = {
 const routeTitleKeys: Record<string, string> = {
   "/dashboard": "dashboard",
   "/dashboard/students": "students",
+  "/dashboard/registrations": "registrations",
   "/dashboard/teachers": "teachers",
   "/dashboard/classes": "classes",
   "/dashboard/courses": "courses",
   "/dashboard/attendance": "attendance",
+  "/dashboard/sessions": "attendance",
   "/dashboard/payments": "payments",
   "/dashboard/progress": "progress",
   "/dashboard/rooms": "rooms",
@@ -104,6 +106,13 @@ export function Header({ user, onMenuClick }: HeaderProps) {
     }
 
     fetchUnreadCount();
+    // Kept up to date when read elsewhere, and when coming back to the tab.
+    window.addEventListener("notifications-changed", fetchUnreadCount);
+    window.addEventListener("focus", fetchUnreadCount);
+    return () => {
+      window.removeEventListener("notifications-changed", fetchUnreadCount);
+      window.removeEventListener("focus", fetchUnreadCount);
+    };
   }, [pathname]);
 
   async function handleLogout() {

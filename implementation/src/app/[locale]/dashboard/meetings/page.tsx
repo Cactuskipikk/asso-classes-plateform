@@ -1,10 +1,14 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
-import { format, isPast, isToday } from "date-fns";
-import { AlertCircle, CalendarDays, Loader2, Plus, Users } from "lucide-react";
+import { format } from "date-fns";
+import { AlertCircle, CalendarDays, Loader2, Plus, Trash2, Users } from "lucide-react";
+import { BoardMembersCard, type BoardMember } from "@/components/dashboard/board-members";
+import { ConfirmDialog } from "@/components/dashboard/confirm-dialog";
+import { DecisionItem, type Decision } from "@/components/dashboard/decision-item";
 import { PageHeader } from "@/components/dashboard/page-header";
+import { YearPicker, yearQuery } from "@/components/dashboard/year-picker";
 import { PageLoading } from "@/components/dashboard/page-loading";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -25,21 +29,9 @@ import {
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
+import { meetingRoster } from "@/lib/board";
 import { apiFetch, formatPerson } from "@/lib/dashboard-helpers";
-
-type BoardMember = {
-  id: string;
-  firstName: string;
-  lastName: string;
-};
-
-type Decision = {
-  id: string;
-  description: string;
-  reviewDate: string;
-  applied: boolean | null;
-  notAppliedReason: string | null;
-};
+import { useDates } from "@/components/dashboard/use-dates";
 
 type Meeting = {
   id: string;
@@ -48,14 +40,15 @@ type Meeting = {
   attendances: Array<{
     memberId: string;
     present: boolean;
-    member: BoardMember;
   }>;
   decisions: Decision[];
 };
 
 export default function MeetingsPage() {
+  const dates = useDates();
   const t = useTranslations("meetings");
   const tCommon = useTranslations("common");
+  const tBoard = useTranslations("boardMembers");
 
   const [meetings, setMeetings] = useState<Meeting[]>([]);
   const [members, setMembers] = useState<BoardMember[]>([]);
@@ -66,48 +59,61 @@ export default function MeetingsPage() {
   const [loading, setLoading] = useState(true);
   const [dialogOpen, setDialogOpen] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [deleting, setDeleting] = useState(false);
   const [meetingDate, setMeetingDate] = useState(
     format(new Date(), "yyyy-MM-dd")
   );
 
+  const [yearId, setYearId] = useState("");
+  // Due decisions of every year: one taken in June is reviewed in September.
+  const [dueDecisions, setDueDecisions] = useState<
+    Array<Decision & { boardMeeting: { date: string } }>
+  >([]);
+
   const load = useCallback(async () => {
     setLoading(true);
     try {
-      const [meetingsData, teachersData] = await Promise.all([
-        apiFetch<Meeting[]>("/api/meetings"),
-        apiFetch<BoardMember[]>("/api/teachers"),
+      const [meetingsData, membersData, dueData] = await Promise.all([
+        apiFetch<Meeting[]>(`/api/meetings?${yearQuery(yearId)}`),
+        apiFetch<BoardMember[]>(`/api/board-members?${yearQuery(yearId)}`),
+        apiFetch<Array<Decision & { boardMeeting: { date: string } }>>("/api/decisions/due"),
       ]);
       setMeetings(meetingsData);
-      setMembers(teachersData.slice(0, 9));
+      setDueDecisions(dueData);
+      setMembers(membersData);
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [yearId]);
 
   useEffect(() => {
     load();
   }, [load]);
 
-  const dueDecisions = useMemo(() => {
-    const all: Array<Decision & { meetingDate: string }> = [];
-    for (const m of meetings) {
-      for (const d of m.decisions) {
-        if (
-          d.applied === null &&
-          (isPast(new Date(d.reviewDate)) || isToday(new Date(d.reviewDate)))
-        ) {
-          all.push({ ...d, meetingDate: m.date });
-        }
-      }
+  /** Only a meeting without decisions: the server says so otherwise. */
+  async function deleteMeeting() {
+    if (!selected) return;
+    await apiFetch(`/api/meetings/${selected.id}`, { method: "DELETE" });
+    setSelected(null);
+    await load();
+  }
+
+  /** After a review: the lists and the open meeting. */
+  async function refresh() {
+    await load();
+    if (selected) {
+      setSelected(await apiFetch<Meeting>(`/api/meetings/${selected.id}`));
     }
-    return all;
-  }, [meetings]);
+  }
+
+  // Those in office on the meeting's date, and anyone already marked (036).
+  const roster = selected ? meetingRoster(members, selected) : [];
 
   function openMeeting(meeting: Meeting) {
     setSelected(meeting);
     setNotes(meeting.notes ?? "");
     const map: Record<string, boolean> = {};
-    for (const m of members) {
+    for (const m of meetingRoster(members, meeting)) {
       const att = meeting.attendances.find((a) => a.memberId === m.id);
       map[m.id] = att?.present ?? false;
     }
@@ -125,7 +131,7 @@ export default function MeetingsPage() {
       await apiFetch(`/api/meetings/${selected.id}/attendances`, {
         method: "PUT",
         body: JSON.stringify({
-          attendances: members.map((m) => ({
+          attendances: roster.map((m) => ({
             memberId: m.id,
             present: attendanceMap[m.id] ?? false,
           })),
@@ -181,6 +187,8 @@ export default function MeetingsPage() {
         }
       />
 
+      <YearPicker value={yearId} onChange={setYearId} />
+
       {dueDecisions.length > 0 && (
         <Card className="border-amber-300 bg-amber-50/50">
           <CardHeader>
@@ -191,12 +199,12 @@ export default function MeetingsPage() {
           </CardHeader>
           <CardContent className="space-y-2">
             {dueDecisions.map((d) => (
-              <div key={d.id} className="rounded-lg border border-amber-200 bg-white p-3 text-sm">
-                <p>{d.description}</p>
-                <p className="text-muted-foreground">
-                  {t("reviewDate")}: {format(new Date(d.reviewDate), "PP")}
-                </p>
-              </div>
+              <DecisionItem
+                key={d.id}
+                decision={d}
+                meetingDate={d.boardMeeting.date}
+                onChange={refresh}
+              />
             ))}
           </CardContent>
         </Card>
@@ -222,7 +230,7 @@ export default function MeetingsPage() {
                     <CalendarDays className="h-5 w-5 text-primary" />
                     <div>
                       <p className="font-medium">
-                        {format(new Date(meeting.date), "PPP")}
+                        {dates.long(meeting.date)}
                       </p>
                       <p className="text-sm text-muted-foreground">
                         {meeting.decisions.length} {t("decisions")}
@@ -240,15 +248,29 @@ export default function MeetingsPage() {
         </div>
 
         {selected && (
-          <Card>
-            <CardHeader>
-              <CardTitle>{format(new Date(selected.date), "PPP")}</CardTitle>
+          <Card data-testid="meeting-detail">
+            <CardHeader className="flex-row items-center justify-between space-y-0">
+              <CardTitle>{dates.long(selected.date)}</CardTitle>
+              {selected.decisions.length === 0 && (
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  className="text-destructive"
+                  onClick={() => setDeleting(true)}
+                >
+                  <Trash2 className="me-2 h-4 w-4" />
+                  {t("delete")}
+                </Button>
+              )}
             </CardHeader>
             <CardContent className="space-y-4">
               <div>
                 <h4 className="mb-2 font-medium">{t("members")}</h4>
                 <div className="space-y-2">
-                  {members.map((member) => (
+                  {roster.length === 0 && (
+                    <p className="text-sm text-muted-foreground">{tBoard("noMembers")}</p>
+                  )}
+                  {roster.map((member) => (
                     <label
                       key={member.id}
                       className="flex items-center gap-3 rounded-lg border p-2"
@@ -264,6 +286,9 @@ export default function MeetingsPage() {
                       />
                       <span className="text-sm">
                         {formatPerson(member.firstName, member.lastName)}
+                        {member.position && (
+                          <span className="ms-2 text-muted-foreground">{member.position}</span>
+                        )}
                       </span>
                     </label>
                   ))}
@@ -284,12 +309,7 @@ export default function MeetingsPage() {
                 <h4 className="mb-2 font-medium">{t("decisions")}</h4>
                 <div className="mb-3 space-y-2">
                   {selected.decisions.map((d) => (
-                    <div key={d.id} className="rounded-lg border p-3 text-sm">
-                      <p>{d.description}</p>
-                      <p className="text-muted-foreground">
-                        {t("reviewDate")}: {format(new Date(d.reviewDate), "PP")}
-                      </p>
-                    </div>
+                    <DecisionItem key={d.id} decision={d} onChange={refresh} />
                   ))}
                 </div>
                 <form onSubmit={addDecision} className="flex gap-2">
@@ -308,6 +328,8 @@ export default function MeetingsPage() {
           </Card>
         )}
       </div>
+
+      <BoardMembersCard members={members} onChange={load} />
 
       <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
         <DialogContent>
@@ -336,6 +358,14 @@ export default function MeetingsPage() {
           </form>
         </DialogContent>
       </Dialog>
+      <ConfirmDialog
+        open={deleting && !!selected}
+        onClose={() => setDeleting(false)}
+        title={t("delete")}
+        description={selected ? t("deleteConfirm", { date: dates.long(selected.date) }) : ""}
+        confirmLabel={t("delete")}
+        onConfirm={deleteMeeting}
+      />
     </div>
   );
 }

@@ -1,6 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
+import { meetingRoster } from "@/lib/board";
+import { isYearClosed, yearClosed } from "@/lib/school-year";
 import {
   badRequest,
   forbidden,
@@ -37,8 +39,23 @@ export async function PUT(request: NextRequest, { params }: RouteParams) {
 
     const meeting = await prisma.boardMeeting.findUnique({
       where: { id: boardMeetingId },
+      include: { attendances: { select: { memberId: true } } },
     });
     if (!meeting) return notFound("Board meeting not found");
+    if (await isYearClosed(meeting.schoolYearId)) return yearClosed();
+
+    // Only those in office on its date, or already marked at it (036).
+    const members = await prisma.boardMember.findMany({
+      where: { id: { in: parsed.data.attendances.map((a) => a.memberId) } },
+    });
+    const roster = new Set(meetingRoster(members, meeting).map((m) => m.id));
+    const outside = parsed.data.attendances.filter((a) => !roster.has(a.memberId));
+    if (outside.length > 0) {
+      return NextResponse.json(
+        { error: "not_in_office", memberIds: outside.map((a) => a.memberId) },
+        { status: 400 }
+      );
+    }
 
     for (const att of parsed.data.attendances) {
       await prisma.boardAttendance.upsert({
@@ -67,6 +84,7 @@ export async function PUT(request: NextRequest, { params }: RouteParams) {
                 id: true,
                 firstName: true,
                 lastName: true,
+                position: true,
               },
             },
           },

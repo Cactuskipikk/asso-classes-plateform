@@ -1,6 +1,9 @@
 import { NextRequest, NextResponse } from "next/server";
+import type { Prisma } from "@prisma/client";
 import { auth } from "@/lib/auth";
+import { visibleClassesWhere } from "@/lib/access";
 import { prisma } from "@/lib/prisma";
+import { yearClosed } from "@/lib/school-year";
 import {
   badRequest,
   forbidden,
@@ -19,7 +22,9 @@ export async function GET(request: NextRequest) {
     const schoolYearId = searchParams.get("schoolYearId");
     const disciplineId = searchParams.get("disciplineId");
 
-    const where: Record<string, unknown> = { active: true };
+    const where: Prisma.ClassWhereInput = {
+      AND: [{ active: true }, visibleClassesWhere(session.user)],
+    };
     if (schoolYearId) where.schoolYearId = schoolYearId;
     if (disciplineId) where.disciplineId = disciplineId;
 
@@ -70,6 +75,7 @@ export async function POST(request: NextRequest) {
     if (!schoolYear) {
       return badRequest("School year not found");
     }
+    if (schoolYear.closedAt) return yearClosed();
 
     const discipline = await prisma.discipline.findUnique({
       where: { id: data.disciplineId },

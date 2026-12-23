@@ -1,6 +1,14 @@
 import { NextRequest, NextResponse } from "next/server";
+import { checkConsecutiveAbsences } from "@/lib/absences";
 import { auth } from "@/lib/auth";
+import {
+  teachesSession,
+  visibleSessionsWhere,
+  visibleStudentsWhere,
+} from "@/lib/access";
 import { prisma } from "@/lib/prisma";
+import { isCourseArchived, yearClosed } from "@/lib/school-year";
+import { dayParam, familiesOfCourse, notify } from "@/lib/notify";
 import {
   badRequest,
   forbidden,
@@ -20,8 +28,8 @@ export async function GET(_request: NextRequest, { params }: RouteParams) {
 
     const { id } = await params;
 
-    const courseSession = await prisma.courseSession.findUnique({
-      where: { id },
+    const courseSession = await prisma.courseSession.findFirst({
+      where: { AND: [{ id }, visibleSessionsWhere(session.user)] },
       include: {
         courseSchedule: {
           include: {
@@ -43,14 +51,21 @@ export async function GET(_request: NextRequest, { params }: RouteParams) {
             lastName: true,
           },
         },
+        checkInBy: {
+          select: { id: true, firstName: true, lastName: true },
+        },
         attendances: {
+          // Access to the session already covers a teacher's whole register.
+          where:
+            session.user.role === "TEACHER"
+              ? undefined
+              : { student: visibleStudentsWhere(session.user) },
           include: {
             student: {
               select: {
                 id: true,
                 firstName: true,
                 lastName: true,
-                email: true,
               },
             },
           },
@@ -61,16 +76,10 @@ export async function GET(_request: NextRequest, { params }: RouteParams) {
       },
     });
 
-    if (!courseSession) return notFound("Session not found");
-
-    if (session.user.role === "TEACHER") {
-      const schedule = courseSession.courseSchedule;
-      if (
-        schedule.teacherId !== session.user.id &&
-        courseSession.substituteId !== session.user.id
-      ) {
-        return forbidden();
-      }
+    if (!courseSession) {
+      return session.user.role === "ADMIN"
+        ? notFound("Session not found")
+        : forbidden();
     }
 
     return NextResponse.json(courseSession);
@@ -99,28 +108,16 @@ export async function PUT(request: NextRequest, { params }: RouteParams) {
       include: { courseSchedule: true },
     });
     if (!existing) return notFound("Session not found");
+    if (await isCourseArchived(existing.courseScheduleId)) return yearClosed();
 
-    if (session.user.role === "TEACHER") {
-      const schedule = existing.courseSchedule;
-      if (
-        schedule.teacherId !== session.user.id &&
-        existing.substituteId !== session.user.id
-      ) {
-        return forbidden();
-      }
+    if (session.user.role === "TEACHER" && !teachesSession(session.user, existing)) {
+      return forbidden();
     }
 
-    if (parsed.data.substituteId) {
-      const substitute = await prisma.user.findFirst({
-        where: {
-          id: parsed.data.substituteId,
-          role: "TEACHER",
-          active: true,
-        },
-      });
-      if (!substitute) {
-        return badRequest("Substitute teacher not found");
-      }
+    const isReactivation =
+      session.user.role === "ADMIN" && parsed.data.status === "SCHEDULED";
+    if (existing.status === "CANCELLED" && !isReactivation) {
+      return badRequest("This session is cancelled");
     }
 
     const courseSession = await prisma.courseSession.update({
@@ -147,6 +144,36 @@ export async function PUT(request: NextRequest, { params }: RouteParams) {
         },
       },
     });
+
+    if (parsed.data.status === "CANCELLED" && existing.status !== "CANCELLED") {
+      const schedule = existing.courseSchedule;
+      await notify(
+        [
+          ...(await familiesOfCourse(schedule)),
+          schedule.teacherId,
+          ...(existing.substituteId ? [existing.substituteId] : []),
+        ],
+        {
+          type: "COURSE_CANCELLED",
+          params: {
+            // Empty for a collective course: the reader's language names it.
+            className: courseSession.courseSchedule.class?.name ?? "",
+            date: dayParam(existing.date),
+            time: schedule.startTime,
+            reason: parsed.data.cancelReason ?? "",
+          },
+          link: "/dashboard/courses",
+          key: `cancelled:${id}:${courseSession.updatedAt.getTime()}`,
+        }
+      );
+    }
+
+    // A session that did not take place no longer counts in a run of absences.
+    if (parsed.data.status && parsed.data.status !== existing.status) {
+      for (const { studentId } of courseSession.attendances) {
+        await checkConsecutiveAbsences(studentId);
+      }
+    }
 
     return NextResponse.json(courseSession);
   } catch (error) {

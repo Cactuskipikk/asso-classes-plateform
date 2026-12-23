@@ -18,7 +18,7 @@ const localeLabels: Record<(typeof routing.locales)[number], string> = {
   en: "English",
   tr: "Türkçe",
   ar: "العربية",
-  ku: "Kurdî",
+  ku: "کوردی",
 };
 
 type LanguageSwitcherProps = {
@@ -38,6 +38,14 @@ export function LanguageSwitcher({
   const pathname = usePathname();
 
   function switchLocale(nextLocale: (typeof routing.locales)[number]) {
+    // Signed in: remembered for the next sign-in too. A failure changes nothing on screen.
+    if (pathname.startsWith("/dashboard")) {
+      fetch("/api/users/me", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ locale: nextLocale }),
+      }).catch(() => undefined);
+    }
     router.replace(pathname, { locale: nextLocale });
   }
 

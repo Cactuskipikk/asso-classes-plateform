@@ -2,6 +2,8 @@ import { NextRequest, NextResponse } from "next/server";
 import { addMonths } from "date-fns";
 import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
+import { isYearClosed, yearClosed } from "@/lib/school-year";
+import { activeAdminIds, dayParam, notify } from "@/lib/notify";
 import {
   badRequest,
   forbidden,
@@ -55,6 +57,7 @@ export async function POST(request: NextRequest, { params }: RouteParams) {
       where: { id: boardMeetingId },
     });
     if (!meeting) return notFound("Board meeting not found");
+    if (await isYearClosed(meeting.schoolYearId)) return yearClosed();
 
     const reviewDate = addMonths(meeting.date, 3);
 
@@ -64,6 +67,16 @@ export async function POST(request: NextRequest, { params }: RouteParams) {
         description: parsed.data.description,
         reviewDate,
       },
+    });
+
+    await notify(await activeAdminIds(session.user.id), {
+      type: "DECISION_CREATED",
+      params: {
+        date: dayParam(meeting.date),
+        description: decision.description.slice(0, 200),
+      },
+      link: "/dashboard/meetings",
+      key: `decision:${decision.id}`,
     });
 
     return NextResponse.json(decision, { status: 201 });

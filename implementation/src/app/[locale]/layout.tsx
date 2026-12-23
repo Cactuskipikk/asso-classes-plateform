@@ -5,6 +5,7 @@ import { getMessages, setRequestLocale } from "next-intl/server";
 import { routing } from "@/i18n/routing";
 import { AuthSessionProvider } from "@/components/providers/session-provider";
 import { Toaster } from "@/components/ui/toaster";
+import { InstallRegister } from "@/components/install/install-register";
 import "../globals.css";
 
 const inter = Inter({
@@ -48,6 +49,7 @@ export default async function LocaleLayout({ children, params }: Props) {
           <NextIntlClientProvider messages={messages}>
             {children}
             <Toaster />
+            <InstallRegister />
           </NextIntlClientProvider>
         </AuthSessionProvider>
       </body>

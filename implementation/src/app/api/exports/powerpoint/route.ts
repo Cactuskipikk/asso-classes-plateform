@@ -1,349 +1,227 @@
 import { NextResponse } from "next/server";
 import PptxGenJS from "pptxgenjs";
-import {
-  format,
-  startOfWeek,
-  getMonth,
-} from "date-fns";
-import { fr } from "date-fns/locale";
 import { auth } from "@/lib/auth";
-import { prisma } from "@/lib/prisma";
+import { association } from "@/lib/association";
+import { centerDateKey } from "@/lib/center-time";
+import { buildYearReport, type CourseLine, reportFilter, type YearReport, totalLines } from "@/lib/reports";
+import { viewedYearId } from "@/lib/school-year";
 import {
+  badRequest,
   forbidden,
-  getActiveSchoolYearId,
   requireRoles,
   serverError,
   unauthorized,
 } from "@/lib/api-utils";
 
-function parseDurationHours(startTime: string, endTime: string): number {
-  const [startH, startM] = startTime.split(":").map(Number);
-  const [endH, endM] = endTime.split(":").map(Number);
-  return (endH * 60 + endM - (startH * 60 + startM)) / 60;
+/**
+ * A 16:9 slide is 10 × 5.625 inches: this many rows of 0.3 inch fit under the
+ * title, the header included. Course names may take two lines: fewer rows.
+ */
+const ROWS_PER_SLIDE = 14;
+const ROWS_WITH_COURSE_NAMES = 9;
+/** Columns of courses per slide in the weekly table. */
+const COURSES_PER_SLIDE = 6;
+
+const COLORS = { title: "1a365d", text: "4a5568", header: "e2e8f0", border: "cbd5e0", bar: "2b6cb0" };
+const DAYS = ["dim.", "lun.", "mar.", "mer.", "jeu.", "ven.", "sam."];
+
+const number = (value: number) =>
+  value.toLocaleString("fr-FR", { maximumFractionDigits: 1 });
+
+/** "2026-09" → "sept. 2026" */
+const monthLabel = (key: string) =>
+  new Date(`${key}-15T12:00:00Z`).toLocaleDateString("fr-FR", {
+    month: "short",
+    year: "numeric",
+    timeZone: "UTC",
+  });
+
+/** "2026-09-07" → "07/09" */
+const weekLabel = (monday: string) => `${monday.slice(8, 10)}/${monday.slice(5, 7)}`;
+
+const courseLabel = (course: CourseLine) =>
+  `${course.className ?? "Cours collectif"} (${DAYS[course.dayOfWeek]} ${course.startTime})`;
+
+function chunks<T>(items: T[], size: number): T[][] {
+  const result: T[][] = [];
+  for (let i = 0; i < items.length; i += size) result.push(items.slice(i, i + size));
+  return result.length > 0 ? result : [[]];
 }
 
-const MONTH_NAMES = [
-  "Jan",
-  "Fév",
-  "Mar",
-  "Avr",
-  "Mai",
-  "Juin",
-  "Juil",
-  "Août",
-  "Sep",
-  "Oct",
-  "Nov",
-  "Déc",
-];
+type Cell = PptxGenJS.TableCell;
+const cell = (text: string | number, bold = false): Cell => ({
+  text: typeof text === "number" ? number(text) : text,
+  options: bold ? { bold: true } : {},
+});
+const header = (text: string): Cell => ({ text, options: { bold: true, fill: { color: COLORS.header } } });
 
-export async function GET() {
+function addTitle(slide: PptxGenJS.Slide, title: string, part?: [number, number]) {
+  const suffix = part && part[1] > 1 ? ` (${part[0]}/${part[1]})` : "";
+  slide.addText(`${title}${suffix}`, {
+    x: 0.4,
+    y: 0.2,
+    w: 9.2,
+    h: 0.55,
+    fontSize: 22,
+    bold: true,
+    color: COLORS.title,
+  });
+}
+
+/** A table spread over as many slides as needed, its header repeated. */
+function addTableSlides(
+  pptx: PptxGenJS,
+  title: string,
+  headers: string[],
+  rows: Cell[][],
+  colW: number[],
+  rowsPerSlide = ROWS_PER_SLIDE
+) {
+  const pages = chunks(rows, rowsPerSlide);
+  pages.forEach((page, i) => {
+    const slide = pptx.addSlide();
+    addTitle(slide, title, [i + 1, pages.length]);
+    const body = page.length > 0 ? page : [[cell("Aucune donnée"), ...headers.slice(1).map(() => cell("-"))]];
+    slide.addTable([headers.map(header), ...body], {
+      x: 0.3,
+      y: 0.9,
+      colW,
+      rowH: 0.3,
+      fontSize: 9,
+      valign: "middle",
+      border: { type: "solid", pt: 0.5, color: COLORS.border },
+    });
+  });
+}
+
+function addBarChart(pptx: PptxGenJS, title: string, labels: string[], values: number[], unit: string) {
+  const slide = pptx.addSlide();
+  addTitle(slide, title);
+  if (values.every((v) => v === 0)) {
+    slide.addText("Aucune donnée", { x: 0.4, y: 1.2, w: 9, h: 0.5, fontSize: 14, color: COLORS.text });
+    return;
+  }
+  slide.addChart(pptx.ChartType.bar, [{ name: unit, labels, values }], {
+    x: 0.4,
+    y: 0.9,
+    w: 9.2,
+    h: 4.5,
+    barDir: "col",
+    chartColors: [COLORS.bar],
+    showValue: true,
+    dataLabelFontSize: 9,
+    catAxisLabelFontSize: 9,
+    valAxisLabelFontSize: 9,
+    showLegend: false,
+  });
+}
+
+function buildPresentation(report: YearReport) {
+  const pptx = new PptxGenJS();
+  pptx.layout = "LAYOUT_16x9";
+  pptx.author = association.name ?? "Association";
+  pptx.title = `Rapport ${report.year.name}`;
+
+  const title = pptx.addSlide();
+  title.addText(`${association.name ?? "Rapport annuel"}`, {
+    x: 0.5, y: 1.4, w: 9, h: 1, fontSize: 32, bold: true, color: COLORS.title, align: "center",
+  });
+  title.addText(`Année scolaire ${report.year.name}${report.part ? ` · ${report.part}` : ""}`, {
+    x: 0.5, y: 2.5, w: 9, h: 0.6, fontSize: 20, color: COLORS.text, align: "center",
+  });
+  const [y, m, d] = centerDateKey(new Date()).split("-");
+  title.addText(`Généré le ${d}/${m}/${y}`, {
+    x: 0.5, y: 3.2, w: 9, h: 0.5, fontSize: 14, color: "718096", align: "center",
+  });
+
+  // The totals, identical to the screen and the Excel file.
+  addTableSlides(
+    pptx,
+    "Synthèse de l'année",
+    ["Indicateur", "Total"],
+    totalLines(report).map(([label, value]) => [cell(label), cell(value, true)]),
+    [6, 2]
+  );
+
+  // 1. Attendance: presences per course, per month and per week.
+  const monthLabels = report.months.map(monthLabel);
+  addBarChart(
+    pptx,
+    "Fréquentation du centre par mois (élèves présents)",
+    monthLabels,
+    report.months.map((_, i) => report.attendance.reduce((sum, c) => sum + c.months[i], 0)),
+    "Présents"
+  );
+  const monthCol = Math.min(0.62, 6.6 / Math.max(1, report.months.length));
+  addTableSlides(
+    pptx,
+    "Élèves présents par cours et par mois",
+    ["Cours", ...monthLabels, "Total"],
+    report.attendance.map((line) => [
+      cell(courseLabel(line.course)),
+      ...line.months.map((v) => cell(v)),
+      cell(line.months.reduce((a, b) => a + b, 0), true),
+    ]),
+    [2.3, ...report.months.map(() => monthCol), 0.6],
+    ROWS_WITH_COURSE_NAMES
+  );
+
+  addBarChart(
+    pptx,
+    "Fréquentation du centre par semaine (élèves présents)",
+    report.weeks.map(weekLabel),
+    report.weeks.map((_, i) => report.attendance.reduce((sum, c) => sum + c.weeks[i], 0)),
+    "Présents"
+  );
+  for (const group of chunks(report.attendance, COURSES_PER_SLIDE)) {
+    addTableSlides(
+      pptx,
+      "Élèves présents par cours et par semaine",
+      ["Semaine du", ...group.map((line) => courseLabel(line.course))],
+      report.weeks.map((week, i) => [cell(weekLabel(week)), ...group.map((line) => cell(line.weeks[i]))]),
+      [1.1, ...group.map(() => 8.2 / Math.max(1, group.length))],
+      ROWS_PER_SLIDE - 2
+    );
+  }
+
+  // 2. Each student over the year, those who never came included.
+  addTableSlides(
+    pptx,
+    "Cours suivis et heures par élève",
+    ["Élève", "Classe", "Cours suivis", "Heures"],
+    report.students.map((s) => [cell(s.name), cell(s.className ?? "-"), cell(s.courses), cell(s.hours)]),
+    [3.6, 2.8, 1.5, 1.5]
+  );
+
+  // 3. Hours given each month, by whoever gave the course.
+  addTableSlides(
+    pptx,
+    "Heures de cours par professeur et par mois",
+    ["Professeur", ...monthLabels, "Total"],
+    report.teachers.map((t) => [cell(t.name), ...t.months.map((v) => cell(v)), cell(t.total, true)]),
+    [2.3, ...report.months.map(() => monthCol), 0.6]
+  );
+
+  return pptx;
+}
+
+export async function GET(request: Request) {
   try {
     const session = await auth();
     if (!session?.user) return unauthorized();
     if (!requireRoles(session.user.role, ["ADMIN"])) return forbidden();
 
-    const schoolYearId = await getActiveSchoolYearId();
-    const schoolYear = schoolYearId
-      ? await prisma.schoolYear.findUnique({ where: { id: schoolYearId } })
-      : null;
+    const searchParams = new URL(request.url).searchParams;
+    const schoolYearId = await viewedYearId(searchParams);
+    if (!schoolYearId) return badRequest("No active school year found");
 
-    const sessions = await prisma.courseSession.findMany({
-      where: {
-        status: "COMPLETED",
-        courseSchedule: schoolYearId ? { schoolYearId } : undefined,
-      },
-      include: {
-        courseSchedule: {
-          include: {
-            class: { include: { discipline: true } },
-            teacher: {
-              select: { id: true, firstName: true, lastName: true },
-            },
-          },
-        },
-        attendances: {
-          include: {
-            student: {
-              select: { id: true, firstName: true, lastName: true },
-            },
-          },
-        },
-      },
-      orderBy: { date: "asc" },
-    });
-
-    const pptx = new PptxGenJS();
-    pptx.author = "Mustafa Edu";
-    pptx.title = "Rapport éducatif";
-
-    const titleSlide = pptx.addSlide();
-    titleSlide.addText("Mustafa - Rapport éducatif", {
-      x: 0.5,
-      y: 1.5,
-      w: 9,
-      h: 1,
-      fontSize: 32,
-      bold: true,
-      color: "1a365d",
-      align: "center",
-    });
-    titleSlide.addText(
-      `Année scolaire: ${schoolYear?.name ?? "Non définie"}`,
-      {
-        x: 0.5,
-        y: 2.8,
-        w: 9,
-        h: 0.6,
-        fontSize: 20,
-        color: "4a5568",
-        align: "center",
-      }
+    const report = await buildYearReport(schoolYearId, reportFilter(searchParams));
+    const buffer = (await buildPresentation(report).write({ outputType: "nodebuffer" })) as Buffer;
+    const part = report.part ? `-${report.part}` : "";
+    const filename = `rapport-${report.year.name}${part}-${centerDateKey(new Date())}.pptx`.replace(
+      /[^\w.-]/g,
+      "-"
     );
-    titleSlide.addText(`Généré le ${format(new Date(), "dd MMMM yyyy", { locale: fr })}`, {
-      x: 0.5,
-      y: 3.5,
-      w: 9,
-      h: 0.5,
-      fontSize: 14,
-      color: "718096",
-      align: "center",
-    });
-
-    const courseStats = new Map<
-      string,
-      { className: string; weekly: Map<string, number>; monthly: Map<string, number> }
-    >();
-
-    for (const session of sessions) {
-      const className = session.courseSchedule.class.name;
-      const key = session.courseSchedule.classId;
-
-      if (!courseStats.has(key)) {
-        courseStats.set(key, {
-          className,
-          weekly: new Map(),
-          monthly: new Map(),
-        });
-      }
-
-      const stats = courseStats.get(key)!;
-      const weekKey = format(
-        startOfWeek(session.date, { weekStartsOn: 1 }),
-        "yyyy-MM-dd"
-      );
-      const monthKey = format(session.date, "yyyy-MM");
-
-      const presentCount = session.attendances.filter(
-        (a) => a.status === "PRESENT" || a.status === "LATE"
-      ).length;
-      const totalCount = session.attendances.length;
-      const rate = totalCount > 0 ? (presentCount / totalCount) * 100 : 0;
-
-      stats.weekly.set(weekKey, (stats.weekly.get(weekKey) ?? 0) + rate);
-      stats.monthly.set(monthKey, (stats.monthly.get(monthKey) ?? 0) + rate);
-    }
-
-    const attendanceSlide = pptx.addSlide();
-    attendanceSlide.addText("Statistiques de présence", {
-      x: 0.5,
-      y: 0.3,
-      w: 9,
-      h: 0.6,
-      fontSize: 24,
-      bold: true,
-      color: "1a365d",
-    });
-
-    const headerFill = { color: "e2e8f0" };
-    const cell = (text: string) => ({ text });
-    const headerCell = (text: string) => ({
-      text,
-      options: { bold: true, fill: headerFill },
-    });
-
-    const attendanceRows = [
-      [
-        headerCell("Cours"),
-        headerCell("Semaines"),
-        headerCell("Mois"),
-        headerCell("Taux moyen"),
-      ],
-    ] as PptxGenJS.TableRow[];
-
-    Array.from(courseStats.values()).forEach((stats) => {
-      const weeklyAvg =
-        stats.weekly.size > 0
-          ? Array.from(stats.weekly.values()).reduce((a, b) => a + b, 0) /
-            stats.weekly.size
-          : 0;
-      const monthlyAvg =
-        stats.monthly.size > 0
-          ? Array.from(stats.monthly.values()).reduce((a, b) => a + b, 0) /
-            stats.monthly.size
-          : 0;
-      const overallAvg = (weeklyAvg + monthlyAvg) / 2;
-
-      attendanceRows.push([
-        cell(stats.className),
-        cell(stats.weekly.size.toString()),
-        cell(stats.monthly.size.toString()),
-        cell(`${overallAvg.toFixed(1)}%`),
-      ]);
-    });
-
-    if (attendanceRows.length === 1) {
-      attendanceRows.push([
-        cell("Aucune donnée"),
-        cell("-"),
-        cell("-"),
-        cell("-"),
-      ]);
-    }
-
-    attendanceSlide.addTable(attendanceRows, {
-      x: 0.5,
-      y: 1.2,
-      w: 9,
-      fontSize: 11,
-      border: { pt: 0.5, color: "cbd5e0" },
-    });
-
-    const studentHours = new Map<
-      string,
-      { name: string; hours: number; sessions: number }
-    >();
-
-    for (const session of sessions) {
-      const duration = parseDurationHours(
-        session.courseSchedule.startTime,
-        session.courseSchedule.endTime
-      );
-
-      for (const attendance of session.attendances) {
-        if (attendance.status !== "PRESENT" && attendance.status !== "LATE") {
-          continue;
-        }
-
-        const studentId = attendance.student.id;
-        const name = `${attendance.student.firstName} ${attendance.student.lastName}`;
-
-        if (!studentHours.has(studentId)) {
-          studentHours.set(studentId, { name, hours: 0, sessions: 0 });
-        }
-
-        const entry = studentHours.get(studentId)!;
-        entry.hours += duration;
-        entry.sessions += 1;
-      }
-    }
-
-    const hoursSlide = pptx.addSlide();
-    hoursSlide.addText("Heures par élève", {
-      x: 0.5,
-      y: 0.3,
-      w: 9,
-      h: 0.6,
-      fontSize: 24,
-      bold: true,
-      color: "1a365d",
-    });
-
-    const studentRows = [
-      [
-        headerCell("Élève"),
-        headerCell("Sessions"),
-        headerCell("Heures totales"),
-      ],
-    ] as PptxGenJS.TableRow[];
-
-    Array.from(studentHours.values())
-      .sort((a, b) => b.hours - a.hours)
-      .forEach((entry) => {
-        studentRows.push([
-          cell(entry.name),
-          cell(entry.sessions.toString()),
-          cell(entry.hours.toFixed(1)),
-        ]);
-      });
-
-    if (studentRows.length === 1) {
-      studentRows.push([cell("Aucune donnée"), cell("-"), cell("-")]);
-    }
-
-    hoursSlide.addTable(studentRows, {
-      x: 0.5,
-      y: 1.2,
-      w: 9,
-      fontSize: 11,
-      border: { pt: 0.5, color: "cbd5e0" },
-    });
-
-    const teacherMonthlyHours = new Map<
-      string,
-      { name: string; months: Map<number, number> }
-    >();
-
-    for (const session of sessions) {
-      const teacher = session.courseSchedule.teacher;
-      const teacherId = teacher.id;
-      const name = `${teacher.firstName} ${teacher.lastName}`;
-      const month = getMonth(session.date);
-      const duration = parseDurationHours(
-        session.courseSchedule.startTime,
-        session.courseSchedule.endTime
-      );
-
-      if (!teacherMonthlyHours.has(teacherId)) {
-        teacherMonthlyHours.set(teacherId, { name, months: new Map() });
-      }
-
-      const entry = teacherMonthlyHours.get(teacherId)!;
-      entry.months.set(month, (entry.months.get(month) ?? 0) + duration);
-    }
-
-    const teacherSlide = pptx.addSlide();
-    teacherSlide.addText("Heures par enseignant (par mois)", {
-      x: 0.5,
-      y: 0.3,
-      w: 9,
-      h: 0.6,
-      fontSize: 24,
-      bold: true,
-      color: "1a365d",
-    });
-
-    const teacherRows = [
-      [
-        headerCell("Enseignant"),
-        ...MONTH_NAMES.map((m) => headerCell(m)),
-      ],
-    ] as PptxGenJS.TableRow[];
-
-    Array.from(teacherMonthlyHours.values()).forEach((entry) => {
-      teacherRows.push([
-        cell(entry.name),
-        ...MONTH_NAMES.map((_, i) => cell((entry.months.get(i) ?? 0).toFixed(1))),
-      ]);
-    });
-
-    if (teacherRows.length === 1) {
-      teacherRows.push([
-        cell("Aucune donnée"),
-        ...MONTH_NAMES.map(() => cell("-")),
-      ]);
-    }
-
-    teacherSlide.addTable(teacherRows, {
-      x: 0.3,
-      y: 1.2,
-      w: 9.4,
-      fontSize: 9,
-      border: { pt: 0.5, color: "cbd5e0" },
-    });
-
-    const buffer = await pptx.write({ outputType: "nodebuffer" }) as Buffer;
-    const filename = `mustafa-report-${schoolYear?.name ?? "all"}-${format(new Date(), "yyyy-MM-dd")}.pptx`;
 
     return new NextResponse(new Uint8Array(buffer), {
       status: 200,
