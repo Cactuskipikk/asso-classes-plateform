@@ -7,6 +7,22 @@ export const accounts = {
   student: { email: "student1@mustafa.edu", password: "Student123!" },
 };
 
+/**
+ * A message in a toast. For its first second, the toast library also copies
+ * the text for screen readers, outside the toasts: looking only inside the
+ * notifications region finds one element, however slow the machine.
+ */
+export function toastMessage(page: Page, text: string | RegExp, options?: { exact?: boolean }) {
+  // By attribute, not by role: an open dialog hides the rest of the page,
+  // toasts included, from the accessibility tree.
+  return page.locator('[role="region"][aria-label^="Notifications"]').getByText(text, options);
+}
+
+/** Letters that differ at each run, so that a retry does not meet the data of the first attempt. */
+export function uniqueLetters() {
+  return Math.random().toString(36).replace(/[^a-z]/g, "").padEnd(6, "x").slice(0, 6);
+}
+
 export async function signIn(page: Page, account: keyof typeof accounts) {
   await signInWith(page, accounts[account]);
 }

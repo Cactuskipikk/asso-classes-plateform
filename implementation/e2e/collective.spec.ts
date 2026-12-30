@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { centerDayOfWeek } from "../src/lib/center-time";
-import { createTeacher, signIn, signInWith } from "./support";
+import { createTeacher, signIn, signInWith, toastMessage } from "./support";
 
 const DAYS = ["Dimanche", "Lundi", "Mardi", "Mercredi", "Jeudi", "Vendredi", "Samedi"];
 
@@ -46,7 +46,7 @@ test("a collective course gathers every class, with a searchable register", asyn
     await admin.screenshot({ path: "test-results/collective-form.png" });
     await dialog.getByRole("button", { name: "Enregistrer" }).click();
     await expect(
-      admin.getByText("Salle déjà prise : Grande salle accueille « Cours collectif » de 00:00 à 23:59.")
+      toastMessage(admin, "Salle déjà prise : Grande salle accueille « Cours collectif » de 00:00 à 23:59.")
     ).toBeVisible();
     await admin.keyboard.press("Escape");
 

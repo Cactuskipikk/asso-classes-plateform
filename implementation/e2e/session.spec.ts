@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { signIn } from "./support";
+import { signIn, uniqueLetters } from "./support";
 
 test("a session lasts 24 hours and ends when the account is disabled", async ({
   browser,
@@ -7,9 +7,10 @@ test("a session lasts 24 hours and ends when the account is disabled", async ({
   const adminContext = await browser.newContext();
   const admin = await adminContext.newPage();
   await signIn(admin, "admin");
+  const email = `session.${uniqueLetters()}@example.test`;
   const created = await admin.request.post("/api/students", {
     data: {
-      email: "session@example.test",
+      email,
       password: "Session123!",
       firstName: "Session",
       lastName: "Test",
@@ -22,7 +23,7 @@ test("a session lasts 24 hours and ends when the account is disabled", async ({
   const studentContext = await browser.newContext();
   const student = await studentContext.newPage();
   await student.goto("/fr/login");
-  await student.locator('input[type="email"]').fill("session@example.test");
+  await student.locator('input[type="email"]').fill(email);
   await student.locator('input[type="password"]').fill("Session123!");
   await student.locator('button[type="submit"]').click();
   await expect(student).toHaveURL(/\/dashboard$/);
@@ -37,6 +38,8 @@ test("a session lasts 24 hours and ends when the account is disabled", async ({
   await admin.request.delete(`/api/students/${id}`);
   expect((await student.request.get("/api/users/me")).status()).toBe(401);
   // The page may already be redirecting while it loads: only wait for the start.
-  await student.goto("/fr/dashboard", { waitUntil: "commit" });
-  await expect(student).toHaveURL(/\/login$/);
+  await student.goto("/fr/dashboard", { waitUntil: "commit" }).catch((error: Error) => {
+    if (!error.message.includes("interrupted by another navigation")) throw error;
+  });
+  await expect(student).toHaveURL(/\/login(\?expired=1)?$/);
 });

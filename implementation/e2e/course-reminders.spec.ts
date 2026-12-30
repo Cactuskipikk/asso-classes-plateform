@@ -2,7 +2,7 @@ import { PrismaClient } from "@prisma/client";
 import { expect, test } from "@playwright/test";
 import { centerDateKey, centerDateTime, shiftDay } from "../src/lib/center-time";
 import { getTestDatabaseUrl } from "../tests/support/test-database";
-import { accounts, signIn } from "./support";
+import { accounts, signIn, toastMessage } from "./support";
 
 const prisma = new PrismaClient({ datasources: { db: { url: getTestDatabaseUrl() } } });
 
@@ -44,7 +44,7 @@ test("a student sees their next course and chooses when to be reminded", async (
     await reminder.click();
     await page.getByRole("option", { name: "Deux jours avant" }).click();
     await page.getByRole("button", { name: "Enregistrer" }).first().click();
-    await expect(page.getByText("Enregistré")).toBeVisible();
+    await expect(toastMessage(page, "Enregistré", { exact: true })).toBeVisible();
     await page.reload();
     await expect(page.getByRole("combobox", { name: "Rappel de cours" })).toHaveText("Deux jours avant");
   } finally {

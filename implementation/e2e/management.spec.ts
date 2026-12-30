@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { signIn } from "./support";
+import { signIn, toastMessage } from "./support";
 
 test("an administrator corrects rooms, disciplines and payments", async ({ page }) => {
   await signIn(page, "admin");
@@ -20,7 +20,7 @@ test("an administrator corrects rooms, disciplines and payments", async ({ page 
   const used = courses[0].room.name as string;
   await page.getByRole("button", { name: `Désactiver ${used}` }).click();
   await page.getByRole("dialog").getByRole("button", { name: "Désactiver" }).click();
-  await expect(page.getByText(/Impossible : encore utilisé par \d+ cours/)).toBeVisible();
+  await expect(toastMessage(page, /Impossible : encore utilisé par \d+ cours/)).toBeVisible();
   await page.getByRole("dialog").getByRole("button", { name: "Annuler" }).click();
   await expect(page.getByText(used, { exact: true })).toBeVisible();
 

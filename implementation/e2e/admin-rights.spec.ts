@@ -1,11 +1,10 @@
 import { expect, test } from "@playwright/test";
-import { createTeacher, signIn, signInWith } from "./support";
+import { createTeacher, signIn, signInWith, uniqueLetters } from "./support";
 
 test("a teacher given administration rights moves between both spaces", async ({ browser }) => {
   const admin = await (await browser.newContext()).newPage();
   await signIn(admin, "admin");
-  // A new name each run, so that a retry does not meet the first attempt's teacher.
-  const lastName = `Bureau${Math.random().toString(36).replace(/[^a-z]/g, "").slice(0, 6)}`;
+  const lastName = `Bureau${uniqueLetters()}`;
   const teacher = await createTeacher(admin, "Salma", lastName);
 
   // The office gives the rights from the settings, after confirmation.

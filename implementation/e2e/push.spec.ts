@@ -1,7 +1,7 @@
 import { PrismaClient } from "@prisma/client";
 import { expect, test } from "@playwright/test";
 import { getTestDatabaseUrl } from "../tests/support/test-database";
-import { createTeacher, signIn, signInWith } from "./support";
+import { createTeacher, signIn, signInWith, uniqueLetters } from "./support";
 
 const prisma = new PrismaClient({ datasources: { db: { url: getTestDatabaseUrl() } } });
 test.afterAll(() => prisma.$disconnect());
@@ -11,7 +11,7 @@ test.use({ permissions: ["notifications"] });
 test("push notifications are turned on for one device, after an explanation", async ({ page, browser }) => {
   const admin = await browser.newPage();
   await signIn(admin, "admin");
-  const teacher = await createTeacher(admin, "Pauline", `Push${Math.random().toString(36).replace(/[^a-z]/g, "").slice(0, 6)}`);
+  const teacher = await createTeacher(admin, "Pauline", `Push${uniqueLetters()}`);
   await admin.close();
 
   // A headless browser has no push service: it gets a pretend subscription.
