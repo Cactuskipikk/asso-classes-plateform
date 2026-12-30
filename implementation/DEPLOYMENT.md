@@ -26,6 +26,8 @@ La politique de confidentialité promet déjà ces durées : sauvegardes gardée
 
 **Recommandation :** une plateforme européenne avec base gérée. C'est le meilleur compromis pour des données d'enfants, avec le moins de travail pour l'association.
 
+**Pour démarrer sans budget :** Vercel et Neon, avec des sauvegardes chiffrées faites par GitHub. Le protocole complet est en [section 6](#6-protocole--mise-en-ligne-gratuite-avec-vercel-et-neon).
+
 ### Une fois l'hébergeur choisi
 
 Ces sujets en dépendent et sont suivis dans les issues :
@@ -66,6 +68,7 @@ Avant l'ouverture, faire relire la politique de confidentialité et ses traducti
 | `EMAIL_FROM_NAME` | Nom d'expéditeur affiché, « École Mustafa » par défaut |
 | `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` | Clés des notifications push (section 4 quater). Sans elles, le push est désactivé et n'apparaît pas dans Paramètres. La clé privée reste secrète |
 | `VAPID_SUBJECT` | Contact donné aux services push, par exemple `mailto:contact@mon-asso.fr`. Par défaut : `NEXTAUTH_URL` |
+| `DEMO_MODE` | `true` seulement sur un site de démonstration (section 6.10) : la page de connexion affiche les comptes de démonstration et aucun email ne part. **Jamais sur le site de l'association** |
 
 Ne jamais définir `TEST_DATABASE_URL` en production : les tests effacent cette base.
 
@@ -131,7 +134,7 @@ L'écran verrouillé ne montre le texte que des informations pratiques (cours an
 
 ## 5. Avant d'ouvrir aux familles
 
-- [ ] Hébergeur choisi, contrat RGPD signé, données dans l'UE.
+- [ ] Hébergeur choisi, contrat RGPD signé, données dans l'UE (avec Vercel et Neon : section 6).
 - [ ] Sauvegardes automatiques actives et une restauration testée (049).
 - [ ] Chiffrement vérifié et documenté (048).
 - [ ] `config/association.json` rempli, politique de confidentialité relue.
@@ -143,3 +146,209 @@ L'écran verrouillé ne montre le texte que des informations pratiques (cours an
 - [ ] Clés push définies (section 4 quater) ; l'essai arrive sur un iPhone et un Android, application fermée.
 - [ ] Cotisation de l'année réglée dans **Paiements** (rythme, montant, mois dus) et tarifs réduits ou gratuits saisis élève par élève : sans montant, aucun impayé n'est calculé (022).
 - [ ] Engagements tenus : réponse aux demandes d'effacement sous 30 jours (les rappels arrivent à 7 jours de l'échéance), anonymisation des données 3 ans après la clôture (047, automatique), sauvegardes gardées 30 jours.
+
+## 6. Protocole : mise en ligne gratuite avec Vercel et Neon
+
+Ce protocole met l'application en ligne sans frais :
+
+| Rôle | Service | Où sont les données |
+|---|---|---|
+| Site et API | Vercel, offre gratuite « Hobby » | Fonctions exécutées à Francfort (`fra1`, fixé dans [vercel.json](vercel.json)) |
+| Base PostgreSQL | Neon, offre gratuite | AWS Francfort (`eu-central-1`) |
+| Tâches quotidiennes | Vercel Cron, déclaré dans `vercel.json` | — |
+| Sauvegardes | GitHub Actions ([backup.yml](../.github/workflows/backup.yml)) vers un stockage objet européen, par exemple Scaleway à Paris | Paris, chiffrées |
+| Emails et push | Brevo (section 4 ter) et Web Push (section 4 quater) | — |
+
+Les conditions des offres gratuites changent souvent : vérifier les quotas au moment de l'inscription.
+
+### 6.1 Limites à connaître
+
+- Vercel et Neon sont des sociétés américaines. Les données restent stockées dans l'UE, mais il faut accepter leur contrat de sous-traitance (DPA) et les inscrire au [registre des traitements](../docs/registre-des-traitements.md).
+- L'offre « Hobby » de Vercel est réservée à un usage non commercial, et un seul compte peut l'administrer. Le compte doit donc appartenir à l'association, et ses identifiants être partagés par le gestionnaire de mots de passe (6.3).
+- Neon gratuit ne garde l'historique que quelques heures. La sauvegarde quotidienne de la section 6.7 est **obligatoire** pour tenir la promesse de la politique de confidentialité (une sauvegarde par jour, gardée 30 jours).
+- La base Neon se met en veille après quelques minutes sans requête. La première page après une pause prend une seconde de plus.
+- Une réponse de Vercel ne peut dépasser 4,5 Mo. Les exports d'une association de cette taille restent bien en dessous.
+
+### 6.2 Comptes à créer
+
+Tous au nom de l'association, avec une adresse email de l'association (pas une adresse personnelle) et la **double authentification activée** :
+
+1. **GitHub** : le dépôt du code, privé de préférence. Dans un dépôt public, GitHub arrête les tâches planifiées après 60 jours sans activité, et les sauvegardes s'arrêteraient.
+2. **Vercel** : se connecter avec le compte GitHub.
+3. **Neon**.
+4. **Brevo** (section 4 ter).
+5. **Scaleway**, ou un autre stockage objet compatible S3 situé dans l'UE, pour les sauvegardes.
+6. **Un gestionnaire de mots de passe partagé**, par exemple Bitwarden (une organisation gratuite accepte deux personnes). Deux membres du bureau y ont accès, pas plus.
+
+### 6.3 Les secrets
+
+**Règles :**
+
+- Un secret n'est jamais écrit dans le code, dans un ticket, dans un email ou dans un chat, y compris avec une IA.
+- Chaque secret a son original dans le gestionnaire de mots de passe. Vercel et GitHub n'en ont qu'une copie.
+- Dans Vercel, chaque variable est réservée à l'environnement **Production** et cochée **Sensitive** : elle ne peut alors plus être relue, seulement remplacée.
+- Après tout changement de variable dans Vercel, il faut **redéployer** (Deployments > ⋯ > Redeploy) : une variable n'est lue qu'au déploiement.
+- Aucun secret ne reste sur un ordinateur. Pour une commande ponctuelle (migrations, création de l'administrateur), on le tape au clavier dans le terminal, sans l'écrire dans un fichier (6.5).
+
+**Où vit chaque secret :**
+
+| Secret | Créé avec | Copie dans | Si on le change |
+|---|---|---|---|
+| Adresse « pooled » de Neon | Neon > Connect, option « Connection pooling » activée | Vercel : `DATABASE_URL` | Remplacer dans Vercel, redéployer |
+| Adresse directe de Neon | Neon > Connect, option « Connection pooling » désactivée | GitHub : secret `BACKUP_DATABASE_URL` | Remplacer dans GitHub |
+| `AUTH_SECRET` | `openssl rand -base64 32` | Vercel | Tout le monde est déconnecté et doit se reconnecter |
+| `CRON_SECRET` | `openssl rand -hex 32` | Vercel (Vercel Cron le lit lui-même) | Remplacer dans Vercel, redéployer |
+| `BREVO_API_KEY` | Brevo > SMTP et API | Vercel | Créer la nouvelle clé, la mettre dans Vercel, redéployer, puis supprimer l'ancienne dans Brevo |
+| `VAPID_PRIVATE_KEY` (et la clé publique) | `npx web-push generate-vapid-keys` | Vercel | À éviter : chaque appareil devra réactiver le push. Seulement en cas de fuite |
+| Clés d'accès du stockage objet | Scaleway > IAM, clé limitée au stockage objet | GitHub : secrets `BACKUP_S3_ACCESS_KEY` et `BACKUP_S3_SECRET_KEY` | Remplacer dans GitHub, supprimer l'ancienne clé |
+| Clé privée de sauvegarde `age` | `age-keygen` (6.7) | **Nulle part ailleurs** que le gestionnaire de mots de passe, avec une copie imprimée rangée au local de l'association | Les anciennes sauvegardes ne peuvent être lues qu'avec l'ancienne clé : la garder 30 jours de plus |
+| Mot de passe du premier administrateur | Choisi à la création (6.5) | Nulle part : seulement dans la tête de la personne | Depuis le site, Paramètres > Mot de passe |
+
+Les adresses Neon contiennent le mot de passe de la base. Pour le changer : Neon > Roles > Reset password, puis remplacer `DATABASE_URL` dans Vercel (et redéployer) et `BACKUP_DATABASE_URL` dans GitHub.
+
+**En cas de fuite d'un secret** (ordinateur perdu, membre du bureau qui part, secret collé par erreur quelque part), on change dans l'ordre : le mot de passe de la base, `AUTH_SECRET`, `CRON_SECRET`, la clé Brevo et les clés du stockage objet. On redéploie, puis on vérifie l'accès aux comptes et la double authentification.
+
+**Variables non secrètes**, mais à définir aussi dans Vercel (Production) : `NEXTAUTH_URL`, `NEXT_PUBLIC_CENTER_TIMEZONE`, `EMAIL_PROVIDER`, `EMAIL_FROM`, `EMAIL_FROM_NAME`, `VAPID_PUBLIC_KEY`, `VAPID_SUBJECT` (rôle de chacune : section 3).
+
+### 6.4 Créer la base sur Neon
+
+1. Neon > New project. Région : **AWS Europe Central 1 (Frankfurt)**. Version de PostgreSQL : celle proposée par défaut, à noter.
+2. Dans Connect, copier les deux adresses dans le gestionnaire de mots de passe :
+   - l'adresse **pooled** (le nom d'hôte contient `-pooler`), pour le site ; y ajouter à la fin `&pgbouncer=true&connect_timeout=15` ;
+   - l'adresse **directe** (sans `-pooler`), pour les migrations et les sauvegardes.
+   Les deux doivent contenir `sslmode=require`.
+3. Accepter le DPA de Neon et noter dans le registre des traitements ce qu'il dit du chiffrement des données stockées (issue 048).
+
+### 6.5 Préparer la base depuis un ordinateur
+
+Une seule fois, depuis le dossier `implementation/` d'une copie à jour du code, avec Node 22 :
+
+```bash
+npm ci
+
+# Taper l'adresse DIRECTE de Neon, rien ne s'affiche à l'écran :
+read -rs DATABASE_URL && export DATABASE_URL
+
+npm run db:deploy        # crée les tables
+
+export ADMIN_EMAIL="presidence@mon-asso.fr" ADMIN_FIRST_NAME="Prénom" ADMIN_LAST_NAME="Nom"
+read -rs ADMIN_PASSWORD && export ADMIN_PASSWORD
+npm run db:create-admin  # crée le premier administrateur
+
+unset DATABASE_URL ADMIN_PASSWORD
+```
+
+Ne jamais lancer `npm run db:seed` ni `npm run db:setup` : ils créent des comptes de démonstration. `npm run db:plan-sessions` n'est pas utile sur une base neuve.
+
+### 6.6 Créer le site sur Vercel
+
+1. Vercel > Add New > Project, importer le dépôt GitHub.
+2. **Root Directory** : `implementation`. Framework : Next.js (détecté). Ne pas changer les commandes de build.
+3. Avant le premier déploiement, ajouter toutes les variables de la section 6.3, pour **Production** seulement et cochées **Sensitive** pour les secrets. Pour `NEXTAUTH_URL`, mettre l'adresse définitive du site (étape 6), ou provisoirement l'adresse `https://<projet>.vercel.app`.
+4. Settings > Build and Deployment > Node.js Version : **22.x** (la version des tests).
+5. Lancer le déploiement. Il dure quelques minutes.
+6. **Nom de domaine** (recommandé) : Settings > Domains, ajouter par exemple `cours.mon-asso.fr` et créer chez le gestionnaire du domaine l'enregistrement DNS affiché par Vercel. Mettre ensuite cette adresse dans `NEXTAUTH_URL` et redéployer.
+7. Settings > Deployment Protection : laisser la protection des déploiements de prévisualisation activée.
+
+`vercel.json` règle déjà trois choses :
+
+- les fonctions tournent à Francfort, à côté de la base ;
+- les tâches quotidiennes sont appelées chaque jour vers 4 h UTC (5 h ou 6 h à Paris). Vercel envoie lui-même l'en-tête `Authorization: Bearer <CRON_SECRET>` ;
+- seule la branche `main` est déployée. Les autres branches ne sont pas construites, pour qu'aucune version en cours de travail ne tourne avec les secrets de production.
+
+**Vérifier :** Settings > Cron Jobs montre `/api/cron/daily` ; cliquer « Run » une fois, puis, connecté en administrateur, la carte « Tâches automatiques » de Paramètres montre une réussite.
+
+### 6.7 Mettre en place les sauvegardes
+
+Chaque nuit à 2 h 30 UTC, la tâche GitHub `backup.yml` copie la base avec `pg_dump`, la chiffre avec la clé **publique** `age`, puis l'envoie dans un stockage objet. GitHub ne voit jamais de sauvegarde en clair et ne peut pas en relire une : seule la clé privée, gardée par l'association, le permet.
+
+1. **Clé de chiffrement**, sur un ordinateur (installer `age` avec `brew install age` ou `apt install age`) :
+   ```bash
+   age-keygen -o cle-sauvegarde.txt
+   ```
+   La ligne « public key: age1… » est la clé publique. Mettre tout le fichier dans le gestionnaire de mots de passe, l'imprimer pour le local, puis supprimer le fichier de l'ordinateur.
+2. **Stockage objet** (exemple Scaleway) : créer un bucket privé dans la région `fr-par`, avec une règle de cycle de vie qui **supprime les objets après 30 jours**. Créer une clé d'API limitée au stockage objet.
+3. **Dans GitHub**, Settings > Secrets and variables > Actions :
+
+   | Type | Nom | Valeur |
+   |---|---|---|
+   | Secret | `BACKUP_DATABASE_URL` | Adresse **directe** de Neon |
+   | Secret | `BACKUP_S3_ACCESS_KEY`, `BACKUP_S3_SECRET_KEY` | Clé d'API du stockage objet |
+   | Variable | `BACKUP_AGE_RECIPIENT` | Clé publique `age1…` |
+   | Variable | `BACKUP_S3_ENDPOINT` | Par exemple `https://s3.fr-par.scw.cloud` |
+   | Variable | `BACKUP_S3_REGION` | Par exemple `fr-par` |
+   | Variable | `BACKUP_S3_BUCKET` | Nom du bucket |
+   | Variable | `BACKUP_PG_VERSION` | Version de PostgreSQL de Neon (6.4), `17` par défaut |
+   | Variable | `BACKUP_ENABLED` | `true`, en dernier |
+
+4. Actions > « Sauvegarde de la base » > **Run workflow**, puis vérifier qu'un fichier `asso-….dump.age` est apparu dans le bucket. En cas d'échec, GitHub prévient par email la personne qui a modifié la tâche en dernier.
+
+**Restaurer** (à tester une fois avant l'ouverture, sur une base vide : un second projet Neon, ou une base locale ; issue 049). Il faut `age` et les outils PostgreSQL de la même version que Neon (`brew install postgresql@17`) :
+
+```bash
+age -d -i cle-sauvegarde.txt asso-2027-01-15T0230Z.dump.age > asso.dump
+read -rs DATABASE_URL && export DATABASE_URL   # adresse DIRECTE de la base cible
+pg_restore --no-owner --no-acl --clean --if-exists -d "$DATABASE_URL" asso.dump
+rm asso.dump cle-sauvegarde.txt
+unset DATABASE_URL
+```
+
+Pour remplacer la production par une sauvegarde : restaurer dans un nouveau projet Neon, vérifier les données, puis mettre ses adresses dans `DATABASE_URL` (Vercel) et `BACKUP_DATABASE_URL` (GitHub), et redéployer. Compter une heure, bien moins que les 4 heures promises.
+
+### 6.8 Finir la mise en route
+
+1. Emails : section 4 ter. Push : section 4 quater.
+2. `config/association.json`, champ `host` : « Vercel Inc. (site, fonctions exécutées à Francfort) ; Neon (base de données, Francfort) ; sauvegardes chiffrées chez <stockage>, Paris ». Pousser sur `main` pour reconstruire.
+3. Registre des traitements : y ajouter Vercel, Neon, GitHub, Brevo et le stockage objet comme sous-traitants.
+4. Cocher la liste de la section 5.
+
+### 6.9 Chaque mise à jour
+
+1. Travailler sur une branche et attendre que la CI GitHub soit verte.
+2. **Si la mise à jour contient une migration** (un nouveau dossier dans `prisma/migrations/`) :
+   1. lancer une sauvegarde à la main (Actions > « Sauvegarde de la base » > Run workflow) et attendre qu'elle réussisse ;
+   2. appliquer la migration depuis un ordinateur, sur le code de la branche :
+      ```bash
+      read -rs DATABASE_URL && export DATABASE_URL   # adresse DIRECTE
+      npm run db:deploy
+      unset DATABASE_URL
+      ```
+   Les migrations de ce projet ajoutent des tables ou des colonnes sans casser l'ancienne version : la migration passe donc **avant** la fusion.
+3. Fusionner dans `main`. Vercel déploie tout seul en quelques minutes.
+4. Vérifier : la page de connexion s'ouvre, une connexion marche, la carte « Tâches automatiques » est verte le lendemain.
+5. **Revenir en arrière** si le site ne marche plus : Vercel > Deployments, choisir le déploiement précédent > Instant Rollback. Cela ne défait pas une migration : si la base elle-même est abîmée, restaurer la sauvegarde faite à l'étape 2.
+
+### 6.10 Site de démonstration (facultatif)
+
+Pour montrer l'application ou la faire tester sans données réelles, on peut créer un second site, totalement séparé de celui de l'association.
+
+Quand `DEMO_MODE=true` :
+
+- la page de connexion affiche un encadré « Site de démonstration » avec un compte par rôle (administrateur, professeur titulaire, professeur remplaçant, parent, élève), leur email et leur mot de passe ; un clic sur « Utiliser » remplit le formulaire ;
+- aucun email ne part, même si Brevo est configuré : les adresses de démonstration n'appartiennent à personne.
+
+Les comptes affichés sont ceux que crée le script de démonstration `prisma/seed.ts`. Ils sont définis à un seul endroit, `src/lib/demo.ts`, pour que la page et la base soient toujours d'accord.
+
+**Mise en place :**
+
+1. Créer un **second projet Neon** (6.4), jamais une branche de la base de l'association.
+2. Remplir la base depuis un ordinateur, avec l'adresse **directe** de ce projet. Le script refuse une base distante tant qu'on ne lui a pas confirmé le nom exact de son serveur, pour qu'une adresse de production collée par erreur soit refusée :
+   ```bash
+   read -rs DATABASE_URL && export DATABASE_URL
+   export DEMO_MODE=true SEED_DEMO_HOST="ep-xxxx.eu-central-1.aws.neon.tech"   # le nom d'hôte de l'adresse
+   npm run db:reset-demo    # efface tout, applique les migrations, remet les données de démonstration
+   unset DATABASE_URL DEMO_MODE SEED_DEMO_HOST
+   ```
+3. Créer un **second projet Vercel** sur le même dépôt (6.6), avec ses propres secrets : nouveaux `AUTH_SECRET` et `CRON_SECRET`, `DATABASE_URL` du projet Neon de démonstration, `DEMO_MODE=true`. Ne pas y mettre la clé Brevo, la clé privée push ni aucun secret du site de l'association.
+4. Ne pas brancher de sauvegarde : rien n'y est à garder.
+
+**Remettre à zéro** (un visiteur a changé un mot de passe ou supprimé des données) : relancer l'étape 2.
+
+**Projet Vercel + Neon créé en juin 2026.** Sa base a été créée par l'ancienne commande de build (`prisma db push` puis seed à chaque déploiement), sans les migrations : elle ne suit pas le code actuel. S'il ne contient que des données de démonstration, en faire le site de démonstration :
+
+- dans Vercel (Production), mettre dans `DATABASE_URL` la valeur de `POSTGRES_PRISMA_URL` créée par l'intégration Neon, et ajouter `DEMO_MODE=true`, `CRON_SECRET` et `NEXTAUTH_URL` ;
+- lancer l'étape 2 avec l'adresse `DATABASE_URL_UNPOOLED` et `SEED_DEMO_HOST` égal à `PGHOST_UNPOOLED` ;
+- redéployer.
+
+Les variables `NEON_AUTH_BASE_URL` et `VITE_NEON_AUTH_URL` viennent de Neon Auth, que l'application n'utilise pas : on peut désactiver Neon Auth.
+

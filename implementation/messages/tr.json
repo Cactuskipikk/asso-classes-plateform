@@ -53,7 +53,17 @@
     "pendingTitle": "Kayıt gönderildi",
     "emailTaken": "E-posta adresi zaten kullanılıyor: {emails}",
     "fieldRequired": "zorunlu alan",
-    "sessionExpired": "Oturumunuz sona erdi. Devam etmek için tekrar giriş yapın."
+    "sessionExpired": "Oturumunuz sona erdi. Devam etmek için tekrar giriş yapın.",
+    "demoTitle": "Tanıtım sitesi",
+    "demoHint": "Tüm veriler hayalidir. Formu doldurmak için bir hesap seçin.",
+    "demoUse": "Kullan",
+    "demoRoles": {
+      "admin": "Yönetici",
+      "teacher": "Asıl öğretmen",
+      "substitute": "Yedek öğretmen",
+      "parent": "Veli",
+      "student": "Öğrenci"
+    }
   },
   "nav": {
     "dashboard": "Kontrol paneli",

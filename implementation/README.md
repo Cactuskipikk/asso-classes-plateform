@@ -79,7 +79,7 @@ Voir [DEPLOYMENT.md](DEPLOYMENT.md) : choix de l'hébergeur, informations de l'a
 
 ## Comptes de test
 
-Ces comptes sont créés par `npm run db:seed`, qui refuse toute base distante ou de production.
+Ces comptes sont créés par `npm run db:seed`, qui refuse toute base de production, et toute base distante sauf une base de démonstration confirmée ([DEPLOYMENT.md](DEPLOYMENT.md), section 6.10). Ils sont définis dans `src/lib/demo.ts`. Avec `DEMO_MODE=true`, la page de connexion les affiche.
 
 | Rôle | Email | Mot de passe |
 |------|-------|-------------|

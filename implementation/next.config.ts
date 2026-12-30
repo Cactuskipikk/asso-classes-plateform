@@ -24,6 +24,10 @@ const nextConfig: NextConfig = {
   // Loaded by Node at run time: its zip reader names optional modules
   // (cloud storage) that the bundler cannot and need not resolve.
   serverExternalPackages: ["exceljs"],
+  // Metadata (manifest, icons) always in <head>: streamed into <body>, a
+  // dynamic page such as the sign-in page left a second copy behind after
+  // navigating to the dashboard.
+  htmlLimitedBots: /.*/,
   async headers() {
     return [{ source: "/:path*", headers: securityHeaders }];
   },

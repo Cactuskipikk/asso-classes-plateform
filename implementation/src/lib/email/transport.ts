@@ -1,6 +1,9 @@
+import { isDemoMode } from "@/lib/demo";
+
 /**
  * Sending an email (029). Brevo in production; in test mode (the default,
  * EMAIL_PROVIDER unset or "test") nothing leaves: messages go to `testOutbox`.
+ * Demo mode forces test mode: the demo addresses belong to nobody.
  */
 export type EmailMessage = {
   to: string;
@@ -13,7 +16,8 @@ export type EmailMessage = {
 export type SendResult = { ok: true; id?: string } | { ok: false; error: string };
 
 export function emailConfig() {
-  const provider = process.env.EMAIL_PROVIDER === "brevo" ? "brevo" : "test";
+  const provider =
+    process.env.EMAIL_PROVIDER === "brevo" && !isDemoMode() ? "brevo" : "test";
   return {
     provider,
     from: process.env.EMAIL_FROM ?? "",

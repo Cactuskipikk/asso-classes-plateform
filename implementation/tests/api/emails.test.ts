@@ -97,6 +97,15 @@ describe("a provider outage", () => {
     expect((await statusOf()).emailStatus).toBe("SENT");
   });
 
+  it("never calls Brevo in demo mode", async () => {
+    vi.stubEnv("DEMO_MODE", "true");
+    const fetch = vi.fn();
+    vi.stubGlobal("fetch", fetch);
+    await cancelled();
+    expect(fetch).not.toHaveBeenCalled();
+    expect(testOutbox.some((m) => m.to === school.a.parent.email)).toBe(true);
+  });
+
   it("is recorded, then the email is tried again until it goes", async () => {
     vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response("{\"message\":\"down\"}", { status: 503 })));
     await cancelled();

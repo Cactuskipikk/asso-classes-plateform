@@ -53,7 +53,17 @@
     "pendingTitle": "Inscription envoyée",
     "emailTaken": "Adresse e-mail déjà utilisée : {emails}",
     "fieldRequired": "champ obligatoire",
-    "sessionExpired": "Votre session a expiré. Reconnectez-vous pour continuer."
+    "sessionExpired": "Votre session a expiré. Reconnectez-vous pour continuer.",
+    "demoTitle": "Site de démonstration",
+    "demoHint": "Toutes les données sont fictives. Choisissez un compte pour remplir le formulaire.",
+    "demoUse": "Utiliser",
+    "demoRoles": {
+      "admin": "Administrateur",
+      "teacher": "Professeur titulaire",
+      "substitute": "Professeur remplaçant",
+      "parent": "Parent",
+      "student": "Élève"
+    }
   },
   "nav": {
     "dashboard": "Tableau de bord",

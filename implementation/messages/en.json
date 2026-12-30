@@ -53,7 +53,17 @@
     "pendingTitle": "Registration sent",
     "emailTaken": "Email address already used: {emails}",
     "fieldRequired": "required",
-    "sessionExpired": "Your session has ended. Sign in again to continue."
+    "sessionExpired": "Your session has ended. Sign in again to continue.",
+    "demoTitle": "Demo site",
+    "demoHint": "All data is fictitious. Choose an account to fill in the form.",
+    "demoUse": "Use",
+    "demoRoles": {
+      "admin": "Administrator",
+      "teacher": "Main teacher",
+      "substitute": "Substitute teacher",
+      "parent": "Parent",
+      "student": "Student"
+    }
   },
   "nav": {
     "dashboard": "Dashboard",

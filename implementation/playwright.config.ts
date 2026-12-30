@@ -29,6 +29,8 @@ export default defineConfig({
       AUTH_SECRET: "tests-only-secret",
       AUTH_TRUST_HOST: "true",
       NEXTAUTH_URL: baseURL,
+      // The tests run on the seed, so the sign-in page shows its accounts.
+      DEMO_MODE: "true",
       // Same time zone as most hosting providers.
       TZ: "UTC",
       // Push keys made for the tests only (030); never use them elsewhere.

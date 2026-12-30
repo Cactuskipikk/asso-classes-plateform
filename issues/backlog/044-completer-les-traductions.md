@@ -82,6 +82,7 @@ Reste à faire (hors de portée du code) : faire relire le turc, l'arabe et le s
 - 020 : `appraisal.*` (appréciation générale), `schoolYear.simulation` complété.
 - 059 : `courseGoal.classCoursesOnly`.
 - 030 : `push.*` (notifications push, écran verrouillé, activation par appareil).
+- Mode démo : `auth.demoTitle`, `auth.demoHint`, `auth.demoUse`, `auth.demoRoles.*` (encadré des comptes de démonstration sur la page de connexion).
 - 022 et 034 : `payments.feeSettings` … `freeNoAmount` (rythmes, montants, statuts, liste de relance ; pluriels de `monthsLate` à vérifier), `notifications.types.UNPAID_FEES`, `jobs.names.unpaid-fees`. Le pluriel ICU n'est utilisé qu'en français et en anglais.
 - `meetings.notReviewed`, `reviewedOn`, `reasonRequired`, `editReview`, `undoReview`, `meetingOf`, `notifications.types.DECISION_REVIEW_DUE`, `jobs` « decision-reviews » (037).
 

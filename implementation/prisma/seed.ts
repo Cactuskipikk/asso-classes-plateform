@@ -2,6 +2,7 @@ import { PrismaClient } from "@prisma/client";
 import bcrypt from "bcryptjs";
 import { assertSeedAllowed } from "../scripts/seed-guard";
 import { centerDateTime } from "../src/lib/center-time";
+import { demoAccount } from "../src/lib/demo";
 
 const prisma = new PrismaClient();
 
@@ -63,9 +64,9 @@ async function main() {
     }),
   ]);
 
-  const adminPassword = await hashPassword("Admin123!");
+  const adminPassword = await hashPassword(demoAccount("admin").password);
   const admin = await prisma.user.upsert({
-    where: { email: "admin@mustafa.edu" },
+    where: { email: demoAccount("admin").email },
     update: {
       password: adminPassword,
       firstName: "Ahmed",
@@ -74,7 +75,7 @@ async function main() {
       active: true,
     },
     create: {
-      email: "admin@mustafa.edu",
+      email: demoAccount("admin").email,
       password: adminPassword,
       firstName: "Ahmed",
       lastName: "Yilmaz",
@@ -85,9 +86,9 @@ async function main() {
     },
   });
 
-  const teacherPassword = await hashPassword("Teacher123!");
+  const teacherPassword = await hashPassword(demoAccount("teacher").password);
   const teacher1 = await prisma.user.upsert({
-    where: { email: "teacher1@mustafa.edu" },
+    where: { email: demoAccount("teacher").email },
     update: {
       password: teacherPassword,
       firstName: "Mehmet",
@@ -97,7 +98,7 @@ async function main() {
       active: true,
     },
     create: {
-      email: "teacher1@mustafa.edu",
+      email: demoAccount("teacher").email,
       password: teacherPassword,
       firstName: "Mehmet",
       lastName: "Kaya",
@@ -110,7 +111,7 @@ async function main() {
   });
 
   const teacher2 = await prisma.user.upsert({
-    where: { email: "teacher2@mustafa.edu" },
+    where: { email: demoAccount("substitute").email },
     update: {
       password: teacherPassword,
       firstName: "Ali",
@@ -120,7 +121,7 @@ async function main() {
       active: true,
     },
     create: {
-      email: "teacher2@mustafa.edu",
+      email: demoAccount("substitute").email,
       password: teacherPassword,
       firstName: "Ali",
       lastName: "Demir",
@@ -132,9 +133,9 @@ async function main() {
     },
   });
 
-  const parentPassword = await hashPassword("Parent123!");
+  const parentPassword = await hashPassword(demoAccount("parent").password);
   const parent = await prisma.user.upsert({
-    where: { email: "parent@mustafa.edu" },
+    where: { email: demoAccount("parent").email },
     update: {
       password: parentPassword,
       firstName: "Fatma",
@@ -146,7 +147,7 @@ async function main() {
       active: true,
     },
     create: {
-      email: "parent@mustafa.edu",
+      email: demoAccount("parent").email,
       password: parentPassword,
       firstName: "Fatma",
       lastName: "Ozturk",
@@ -158,7 +159,7 @@ async function main() {
     },
   });
 
-  const studentPassword = await hashPassword("Student123!");
+  const studentPassword = await hashPassword(demoAccount("student").password);
 
   async function upsertClass(
     name: string,
@@ -216,7 +217,7 @@ async function main() {
   );
 
   const student1 = await prisma.user.upsert({
-    where: { email: "student1@mustafa.edu" },
+    where: { email: demoAccount("student").email },
     update: {
       password: studentPassword,
       firstName: "Yusuf",
@@ -229,7 +230,7 @@ async function main() {
       active: true,
     },
     create: {
-      email: "student1@mustafa.edu",
+      email: demoAccount("student").email,
       password: studentPassword,
       firstName: "Yusuf",
       lastName: "Ozturk",

@@ -5,6 +5,8 @@ import { serverError } from "@/lib/api-utils";
 
 // Always run: never served from a cache.
 export const dynamic = "force-dynamic";
+// Leaves the tasks a minute on platforms that stop functions early (Vercel).
+export const maxDuration = 60;
 
 const digest = (value: string) => createHash("sha256").update(value).digest();
 

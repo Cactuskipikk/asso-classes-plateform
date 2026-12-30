@@ -19,6 +19,7 @@
     "db:studio": "prisma studio",
     "db:setup": "prisma generate && prisma migrate deploy && tsx prisma/seed.ts",
     "postinstall": "prisma generate",
+    "db:reset-demo": "tsx scripts/reset-demo.ts",
     "db:plan-sessions": "tsx scripts/plan-sessions.ts",
     "jobs:daily": "tsx scripts/run-jobs.ts"
   },
