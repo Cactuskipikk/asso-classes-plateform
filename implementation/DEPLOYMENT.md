@@ -92,7 +92,7 @@ Certaines actions doivent se faire seules chaque jour : nettoyage des blocages d
 
 Deux façons, selon l'hébergeur :
 
-- **Appeler une adresse** (plateformes avec planificateur, Vercel Cron, ou un service externe) : `GET` ou `POST` sur `https://<site>/api/cron/daily` avec l'en-tête `Authorization: Bearer <CRON_SECRET>`. Par exemple :
+- **Appeler une adresse** (plateformes avec planificateur, Vercel Schedules, ou un service externe) : `GET` ou `POST` sur `https://<site>/api/cron/daily` avec l'en-tête `Authorization: Bearer <CRON_SECRET>`. Par exemple :
 
   ```bash
   curl -fsS -H "Authorization: Bearer $CRON_SECRET" https://cours.mon-asso.fr/api/cron/daily
@@ -155,7 +155,7 @@ Ce protocole met l'application en ligne sans frais :
 |---|---|---|
 | Site et API | Vercel, offre gratuite « Hobby » | Fonctions exécutées à Francfort (`fra1`, fixé dans [vercel.json](vercel.json)) |
 | Base PostgreSQL | Neon, offre gratuite | AWS Francfort (`eu-central-1`) |
-| Tâches quotidiennes | Vercel Cron, déclaré dans `vercel.json` | — |
+| Tâches quotidiennes | Vercel Schedules (en bêta, remplace les Cron Jobs), déclaré dans `vercel.json` | — |
 | Sauvegardes | GitHub Actions ([backup.yml](../.github/workflows/backup.yml)) vers un stockage objet européen, par exemple Scaleway à Paris | Paris, chiffrées |
 | Emails et push | Brevo (section 4 ter) et Web Push (section 4 quater) | — |
 
@@ -198,7 +198,7 @@ Tous au nom de l'association, avec une adresse email de l'association (pas une a
 | Adresse « pooled » de Neon | Neon > Connect, option « Connection pooling » activée | Vercel : `DATABASE_URL` | Remplacer dans Vercel, redéployer |
 | Adresse directe de Neon | Neon > Connect, option « Connection pooling » désactivée | GitHub : secret `BACKUP_DATABASE_URL` | Remplacer dans GitHub |
 | `AUTH_SECRET` | `openssl rand -base64 32` | Vercel | Tout le monde est déconnecté et doit se reconnecter |
-| `CRON_SECRET` | `openssl rand -hex 32` | Vercel (Vercel Cron le lit lui-même) | Remplacer dans Vercel, redéployer |
+| `CRON_SECRET` | `openssl rand -hex 32` | Vercel (Vercel Schedules le lit lui-même) | Remplacer dans Vercel, redéployer |
 | `BREVO_API_KEY` | Brevo > SMTP et API | Vercel | Créer la nouvelle clé, la mettre dans Vercel, redéployer, puis supprimer l'ancienne dans Brevo |
 | `VAPID_PRIVATE_KEY` (et la clé publique) | `npx web-push generate-vapid-keys` | Vercel | À éviter : chaque appareil devra réactiver le push. Seulement en cas de fuite |
 | Clés d'accès du stockage objet | Scaleway > IAM, clé limitée au stockage objet | GitHub : secrets `BACKUP_S3_ACCESS_KEY` et `BACKUP_S3_SECRET_KEY` | Remplacer dans GitHub, supprimer l'ancienne clé |
@@ -254,9 +254,9 @@ Ne jamais lancer `npm run db:seed` ni `npm run db:setup` : ils créent des compt
 `vercel.json` règle déjà deux choses :
 
 - les fonctions tournent à Francfort, à côté de la base ;
-- les tâches quotidiennes sont appelées chaque jour vers 4 h UTC (5 h ou 6 h à Paris). Vercel envoie lui-même l'en-tête `Authorization: Bearer <CRON_SECRET>`.
+- les tâches quotidiennes (Vercel Schedules, tâche `daily-jobs`) sont appelées chaque jour à 6 h, heure de Paris, avec jusqu'à 15 minutes de retard sur l'offre gratuite. Vercel envoie lui-même l'en-tête `Authorization: Bearer <CRON_SECRET>`. Ne pas remettre de champ `crons` à côté : la tâche tournerait deux fois.
 
-**Vérifier :** Settings > Cron Jobs montre `/api/cron/daily` ; cliquer « Run » une fois, puis, connecté en administrateur, la carte « Tâches automatiques » de Paramètres montre une réussite.
+**Vérifier :** Observability > Schedules montre `daily-jobs` ; la lancer une fois à la main (bouton de lancement, ou `vercel schedules invoke daily-jobs`), puis, connecté en administrateur, la carte « Tâches automatiques » de Paramètres montre une réussite.
 
 ### 6.7 Mettre en place les sauvegardes
 
