@@ -245,7 +245,7 @@ Ne jamais lancer `npm run db:seed` ni `npm run db:setup` : ils créent des compt
 
 1. Vercel > Add New > Project, importer le dépôt GitHub.
 2. **Root Directory** : `implementation`. Framework : Next.js (détecté). Ne pas changer les commandes de build.
-3. Avant le premier déploiement, ajouter toutes les variables de la section 6.3, pour **Production** seulement et cochées **Sensitive** pour les secrets. Pour `NEXTAUTH_URL`, mettre l'adresse définitive du site (étape 6), ou provisoirement l'adresse `https://<projet>.vercel.app`.
+3. Avant le premier déploiement, ajouter toutes les variables de la section 6.3, pour **Production** seulement et cochées **Sensitive** pour les secrets. Pour `NEXTAUTH_URL`, mettre l'adresse définitive du site (étape 6), ou provisoirement l'adresse stable `https://<projet>.vercel.app`. **Jamais l'adresse d'un déploiement** (`https://<projet>-xxxxxxx-<équipe>.vercel.app`) : elle reste figée sur ce déploiement, et la déconnexion comme les liens des emails y renverraient.
 4. Settings > Build and Deployment > Node.js Version : **24.x** (la version des tests, aussi fixée par `engines` dans `package.json`).
 5. Lancer le déploiement. Il dure quelques minutes.
 6. **Nom de domaine** (recommandé) : Settings > Domains, ajouter par exemple `cours.mon-asso.fr` et créer chez le gestionnaire du domaine l'enregistrement DNS affiché par Vercel. Mettre ensuite cette adresse dans `NEXTAUTH_URL` et redéployer.
