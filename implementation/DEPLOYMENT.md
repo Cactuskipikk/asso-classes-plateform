@@ -163,6 +163,7 @@ Les conditions des offres gratuites changent souvent : vérifier les quotas au m
 
 ### 6.1 Limites à connaître
 
+- Une variable réglée sur « Production, Preview, and Development » (c'est le cas de celles créées par l'intégration Neon) est aussi donnée aux prévisualisations : la réserver à Production pour le site de l'association.
 - Vercel et Neon sont des sociétés américaines. Les données restent stockées dans l'UE, mais il faut accepter leur contrat de sous-traitance (DPA) et les inscrire au [registre des traitements](../docs/registre-des-traitements.md).
 - L'offre « Hobby » de Vercel est réservée à un usage non commercial, et un seul compte peut l'administrer. Le compte doit donc appartenir à l'association, et ses identifiants être partagés par le gestionnaire de mots de passe (6.3).
 - Neon gratuit ne garde l'historique que quelques heures. La sauvegarde quotidienne de la section 6.7 est **obligatoire** pour tenir la promesse de la politique de confidentialité (une sauvegarde par jour, gardée 30 jours).
@@ -221,7 +222,7 @@ Les adresses Neon contiennent le mot de passe de la base. Pour le changer : Neon
 
 ### 6.5 Préparer la base depuis un ordinateur
 
-Une seule fois, depuis le dossier `implementation/` d'une copie à jour du code, avec Node 22 :
+Une seule fois, depuis le dossier `implementation/` d'une copie à jour du code, avec Node 24 :
 
 ```bash
 npm ci
@@ -245,16 +246,15 @@ Ne jamais lancer `npm run db:seed` ni `npm run db:setup` : ils créent des compt
 1. Vercel > Add New > Project, importer le dépôt GitHub.
 2. **Root Directory** : `implementation`. Framework : Next.js (détecté). Ne pas changer les commandes de build.
 3. Avant le premier déploiement, ajouter toutes les variables de la section 6.3, pour **Production** seulement et cochées **Sensitive** pour les secrets. Pour `NEXTAUTH_URL`, mettre l'adresse définitive du site (étape 6), ou provisoirement l'adresse `https://<projet>.vercel.app`.
-4. Settings > Build and Deployment > Node.js Version : **22.x** (la version des tests).
+4. Settings > Build and Deployment > Node.js Version : **24.x** (la version des tests, aussi fixée par `engines` dans `package.json`).
 5. Lancer le déploiement. Il dure quelques minutes.
 6. **Nom de domaine** (recommandé) : Settings > Domains, ajouter par exemple `cours.mon-asso.fr` et créer chez le gestionnaire du domaine l'enregistrement DNS affiché par Vercel. Mettre ensuite cette adresse dans `NEXTAUTH_URL` et redéployer.
-7. Settings > Deployment Protection : laisser la protection des déploiements de prévisualisation activée.
+7. Settings > Deployment Protection : laisser la protection des déploiements de prévisualisation activée. Vercel construit aussi une prévisualisation pour chaque autre branche : comme les secrets sont réservés à Production, ces prévisualisations n'ont pas accès à la base.
 
-`vercel.json` règle déjà trois choses :
+`vercel.json` règle déjà deux choses :
 
 - les fonctions tournent à Francfort, à côté de la base ;
-- les tâches quotidiennes sont appelées chaque jour vers 4 h UTC (5 h ou 6 h à Paris). Vercel envoie lui-même l'en-tête `Authorization: Bearer <CRON_SECRET>` ;
-- seule la branche `main` est déployée. Les autres branches ne sont pas construites, pour qu'aucune version en cours de travail ne tourne avec les secrets de production.
+- les tâches quotidiennes sont appelées chaque jour vers 4 h UTC (5 h ou 6 h à Paris). Vercel envoie lui-même l'en-tête `Authorization: Bearer <CRON_SECRET>`.
 
 **Vérifier :** Settings > Cron Jobs montre `/api/cron/daily` ; cliquer « Run » une fois, puis, connecté en administrateur, la carte « Tâches automatiques » de Paramètres montre une réussite.
 
